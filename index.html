@@ -844,7 +844,7 @@ function openHw(id){
     +'<button class="btn '+(isDone(h)?'ghost':'g')+'" id="hw-toggle">'+(isDone(h)?'↩️ Снять отметку':'✅ Отметить выполненным')+'</button>'
     +'<button class="btn ghost" id="hw-go">📚 Карточка предмета</button>'
     +(sessionStorage.getItem('mzo.admin')==='1'?'<button class="btn ghost" id="hw-ed">✏️ Редактировать</button>':''));
-  $('#hw-toggle').onclick=()=>{isDone(h)?ui.done.delete(h.id):ui.done.add(h.id);LS.set('done',[...ui.done]);render();openHw(id);toast(isDone(h)?'Отмечено: сделано (видно вам)':'ok':'Отметка снята')};
+  $('#hw-toggle').onclick=()=>{isDone(h)?ui.done.delete(h.id):ui.done.add(h.id);LS.set('done',[...ui.done]);render();openHw(id);toast(isDone(h)?'Отмечено: сделано (видно вам)':'Отметка снята','ok')};
   $('#hw-go').onclick=()=>{closeSheet();go('subjects');setTimeout(()=>openSubject(h.subject),120)};
   const e=$('#hw-ed');if(e)e.onclick=()=>{closeSheet();go('admin');editHw(id)};
 }
