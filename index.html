@@ -240,6 +240,11 @@ mark{background:rgba(255,176,32,.28);color:inherit;border-radius:3px;padding:0 2
 .profile-stat .card b{display:block;font-size:22px;font-weight:800;color:var(--blue2)}
 .profile-stat .card span{font-size:10px;color:var(--dim);letter-spacing:.6px;text-transform:uppercase}
 .att-list{font-size:11.5px;color:var(--dim);margin-top:6px;padding:6px 9px;border-radius:9px;background:var(--surface2);border:1px solid var(--line-soft)}
+.notif-banner{position:sticky;top:62px;z-index:30;margin:0 14px 10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(255,176,32,.18),rgba(255,122,41,.12));border:1px solid rgba(255,176,32,.35);font-size:12.5px;color:var(--amber);display:flex;align-items:center;gap:8px}
+.notif-banner .x{margin-left:auto;opacity:.7;font-size:16px}
+.next-pair-widget{padding:12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(61,123,255,.12),rgba(155,107,255,.08));margin-bottom:10px}
+.next-pair-widget b{font-size:18px;color:var(--blue2);display:block}
+.next-pair-widget .sub{font-size:11px;color:var(--dim);margin-top:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -252,8 +257,10 @@ mark{background:rgba(255,176,32,.28);color:inherit;border-radius:3px;padding:0 2
 <div class="sync"><i class="dot" id="dot"></i><span id="synctx">офлайн</span></div>
 <button class="iconbtn" id="btn-search" title="Поиск">🔍</button>
 <button class="iconbtn" id="btn-theme" title="Тема">☀️</button>
+<button class="iconbtn" id="btn-admin" title="Админ">🔒</button>
 </header>
 <div id="modebar" class="hide">Локальный режим — вставьте ключи Supabase, чтобы правки видели все 31 студент.</div>
+<div id="notif-area"></div>
 
 <section class="tab on" id="tab-schedule">
 <div class="hero rise">
@@ -275,9 +282,9 @@ mark{background:rgba(255,176,32,.28);color:inherit;border-radius:3px;padding:0 2
 <button data-w="den">Знаменатель</button>
 </div>
 <div class="weeknav">
-<button id="w-prev">‹ Компас</button>
+<button id="w-prev">‹ Неделя</button>
 <button class="today" id="w-today">Сегодня</button>
-<button id="w-next">Компас ›</button>
+<button id="w-next">Неделя ›</button>
 </div>
 <div class="week" id="week"></div>
 <div class="h2" id="day-title">Пары</div>
@@ -369,6 +376,19 @@ mark{background:rgba(255,176,32,.28);color:inherit;border-radius:3px;padding:0 2
 <input class="field" id="view-name" placeholder="Напр. Горящие дедлайны">
 <div class="row" style="margin-top:10px"><button class="btn" id="view-save">Сохранить</button><button class="btn ghost" id="view-cancel">Отмена</button></div>
 </div>
+<div class="modal" id="att-modal" style="width:min(420px,92vw)">
+<div style="font-size:15px;font-weight:800;margin-bottom:4px">👥 Присутствующие</div>
+<div style="font-size:12px;color:var(--dim);margin-bottom:10px" id="att-modal-subj"></div>
+<div id="att-modal-list" style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
+<div style="margin-top:10px;display:flex;gap:8px">
+<input class="field" id="att-add-name" placeholder="Имя студента (отметить вручную)" style="flex:1">
+<button class="btn g" id="att-add-btn" style="width:auto;padding:8px 12px">+</button>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="btn ghost" id="att-export">📋 Скопировать список</button>
+<button class="btn ghost" id="att-close-modal">Закрыть</button>
+</div>
+</div>
 <div id="lb">
 <div class="top"><span class="cap" id="lb-cap"></span><button id="lb-out">－</button><button id="lb-in">＋</button><button id="lb-dl">⬇️</button><button id="lb-x">✕</button></div>
 <div class="stage" id="lb-stage"><img id="lb-img" alt=""><button class="navb prev" id="lb-prev">‹</button><button class="navb next" id="lb-next">›</button><div class="cnt" id="lb-cnt"></div></div>
@@ -411,7 +431,6 @@ const sid=t=>{const s=String(t||'').toLowerCase();for(const[id,a]of ALIAS)if(s.i
 const col=id=>(META[id]||{}).c||'#61759a';
 const code=id=>(META[id]||{}).k||'••';
 
-// Автоматическое определение числителя/знаменателя по ISO-номеру недели
 function weekNum(d){const dt=new Date(d);const jan1=new Date(dt.getFullYear(),0,1);const days=Math.floor((dt-jan1)/864e5);return Math.ceil((days+jan1.getDay()+1)/7)}
 function isNumerator(d){return weekNum(d)%2===1}
 
@@ -626,9 +645,10 @@ const SESSION_DATA=[
 ];
 
 let db={schedule:[],homework:[],subjects:[],materials:[]};
-let ui={tab:'schedule',date:today(),week:0,weekMode:'both',hq:'',hfilter:'active',hsort:'dl',sq:'',ssort:'name',mq:'',mcat:'all',msubj:'',sel:{schedule:new Set(),homework:new Set()},views:LS.get('views',[]),done:new Set(LS.get('done',[])),order:LS.get('order',[]),pins:{hw:new Set(LS.get('pins_hw',[])),subj:new Set(LS.get('pins_subj',[]))},autoDone:new Set(LS.get('auto_done',[]))};
+let ui={tab:'schedule',date:today(),week:0,weekMode:'both',hq:'',hfilter:'active',hsort:'dl',sq:'',ssort:'name',mq:'',mcat:'all',msubj:'',sel:{schedule:new Set(),homework:new Set()},views:LS.get('views',[]),done:new Set(LS.get('done',[])),order:LS.get('order',[]),pins:{hw:new Set(LS.get('pins_hw',[])),subj:new Set(LS.get('pins_subj',[]))},autoDone:new Set(LS.get('auto_done',[])),dismissedNotifs:new Set(LS.get('dismissed_notifs',[]))};
 let pinBuf='', lb={i:0,list:[],scale:1,x:0,y:0}, dragId=null, rtTimer=null;
 let role=LS.get('role','user');
+let currentAttScId=null;
 
 const nameOf=id=>{const s=db.subjects.find(x=>x.id===id);return s?s.name:(SEED.subjects.find(x=>x.id===id)||{}).name||id};
 const daysLeft=dl=>dl?Math.round((pISO(dl)-pISO(today()))/864e5):null;
@@ -646,28 +666,32 @@ try{
 const r=await Promise.all(['schedule','homework','subjects','materials'].map(t=>sb.from(t).select('*')));
 if(r[0].error)throw r[0].error;
 db={schedule:r[0].data||[],homework:r[1].data||[],subjects:r[2].data||[],materials:r[3].data||[]};
-if(!db.schedule.length&&!db.subjects.length){await seed(true);return}
+// Мердж SEED: добавляем задания/предметы/материалы из SEED, если их нет в базе
+SEED.homework.forEach(h=>{if(!db.homework.find(x=>x.id===h.id))db.homework.push(h)});
 SEED.subjects.forEach(s=>{if(!db.subjects.find(x=>x.id===s.id))db.subjects.push(s)});
+SEED.materials.forEach(m=>{if(!db.materials.find(x=>x.id===m.id))db.materials.push(m)});
 $('#modebar').classList.add('hide');setSync(true,'Supabase');render();
+showDeadlineNotifications();
 }catch(e){const s=LS.get('db',null);db=s&&s.subjects?s:JSON.parse(JSON.stringify(SEED));setSync(false,'ошибка');render();if(!silent)toast('Нет связи с базой: '+e.message,'err')}
 }
+
+function weekFilter(r){if(r.w==='both')return true;if(ui.weekMode==='both')return true;const num=isNumerator(r.date);return(ui.weekMode==='num'&&num)||(ui.weekMode==='den'&&!num)}
+
 async function seed(silent){if(!sb){toast('Сначала вставьте ключи Supabase','err');return}try{for(const t of['schedule','homework','subjects','materials']){const{error}=await sb.from(t).upsert(SEED[t]);if(error)throw error}if(!silent)toast('Стартовые данные загружены','ok');await loadAll(true)}catch(e){toast('Ошибка: '+e.message,'err')}}
 async function put(table,row){const prev=db[table].slice();const i=db[table].findIndex(r=>r.id===row.id);if(i>=0)db[table][i]=row;else db[table].push(row);render();if(!sb){persistLocal();return true}const{error}=await sb.from(table).upsert(row);if(error){db[table]=prev;render();toast('Не сохранено: '+error.message,'err');return false}return true}
 async function del(table,ids){const rows=db[table].filter(r=>ids.includes(r.id));if(!rows.length)return;const prev=db[table].slice();db[table]=db[table].filter(r=>!ids.includes(r.id));ids.forEach(id=>ui.sel[table]&&ui.sel[table].delete(id));render();if(!sb){persistLocal()}else{const{error}=await sb.from(table).delete().in('id',ids);if(error){db[table]=prev;render();toast('Не удалено','err');return}}toast('Удалено: '+rows.length,'ok')}
 
-function render(){renderHero();renderWeek();renderDay();renderSubjects();renderHomework();renderSession();renderMaterials();renderProfile();renderAdmin();renderBadge()}
+function render(){renderHero();renderWeek();renderDay();renderSubjects();renderHomework();renderSession();renderMaterials();renderProfile();renderAdmin();renderBadge();showDeadlineNotifications()}
 function renderBadge(){const n=db.homework.filter(h=>isHot(h)&&!isDone(h)&&daysLeft(h.deadline)!==null&&daysLeft(h.deadline)>=0).length;const b=$('#badge');b.textContent=n;b.classList.toggle('hide',!n)}
 
 function renderHero(){const d=pISO(today());$('#hero-wd').textContent=WDL[d.getDay()];$('#hero-date').textContent=d.getDate()+' '+MN[d.getMonth()];const rows=db.schedule.filter(r=>r.date===today()&&weekFilter(r)).sort((a,b)=>a.time_start.localeCompare(b.time_start));$('#m-pairs').textContent=rows.length;const now=new Date(),mins=now.getHours()*60+now.getMinutes();const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};const next=rows.find(r=>toM(r.time_start)>mins);const cur=rows.find(r=>toM(r.time_start)<=mins&&toM(r.time_end)>=mins);if(cur){$('#m-next').textContent='идёт';$('#m-next-l').textContent=code(sid(cur.subject))+' до '+cur.time_end}else if(next){const df=toM(next.time_start)-mins;$('#m-next').textContent=(df>=60?Math.floor(df/60)+'ч ':'')+(df%60)+'м';$('#m-next-l').textContent='до '+code(sid(next.subject))}else{$('#m-next').textContent='—';$('#m-next-l').textContent='пар больше нет'}const ex=db.schedule.filter(r=>r.type==='Экзамен'&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];$('#m-sess').textContent=ex?Math.max(0,daysLeft(ex.date)):'—'}
-
-function weekFilter(r){if(r.w==='both')return true;if(ui.weekMode==='both')return true;const num=isNumerator(r.date);return(ui.weekMode==='num'&&num)||(ui.weekMode==='den'&&!num)}
 
 function monday(off){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d}
 function renderWeek(){const m=monday(ui.week),w=$('#week');w.innerHTML='';for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);const ds=iso(d);const n=db.schedule.filter(r=>r.date===ds&&weekFilter(r)).length;const b=document.createElement('button');b.className='day'+(ds===ui.date?' on':'')+(ds===today()?' now':'');b.innerHTML='<div class="n">'+WD[d.getDay()]+'</div><div class="d mono">'+d.getDate()+'</div><div class="c">'+(n?n+' пар':'')+'</div>';b.onclick=()=>{ui.date=ds;renderWeek();renderDay()};w.appendChild(b)}}
 
 function typeCls(t){return t==='Экзамен'?'exam':(t==='Зачёт'?'zach':(t==='Коллоквиум'?'koll':''))}
 
-function renderDay(){const hol=ui.date>='2026-12-27'&&ui.date<='2027-01-10';$('#holiday').classList.toggle('hide',!hol);const d=pISO(ui.date);$('#day-title').textContent=WDL[d.getDay()]+' · '+fdate(ui.date);const rows=db.schedule.filter(r=>r.date===ui.date&&weekFilter(r)).sort((a,b)=>a.time_start.localeCompare(b.time_start));const box=$('#day-list');if(!rows.length){box.innerHTML=hol?'':'<div class="empty"><b>🛫</b>Пар нет</div>';return}box.innerHTML=rows.map((r,i)=>{const id=sid(r.subject),c=col(id);let attHtml='';if(r.date===today()){attHtml=`<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn" style="padding:6px 10px;font-size:11px;font-weight:600;width:auto" onclick="event.stopPropagation();markAttendance('${r.id}','${esc(r.subject)}')">Я на паре ✋</button><span id="att-${r.id}" style="font-size:11px;color:var(--dim)"></span></div>`}return'<article class="strip rise" style="--sc:'+c+';--i:'+i+'" data-sc="'+r.id+'"><div><div class="t mono">'+esc(r.time_start)+'</div><div class="t2 mono">'+esc(r.time_end)+'</div><div class="code">'+code(id)+'</div></div><div><span class="badge '+typeCls(r.type)+'">'+esc(r.type)+'</span><h3>'+esc(r.subject)+'</h3><div class="meta"><span>👤 '+esc(r.teacher||'—')+'</span><span>📍 '+esc(r.room||'—')+'</span></div>'+(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')+attHtml+'</div></article>'}).join('');$$('#day-list .strip').forEach(el=>el.onclick=()=>openPair(el.dataset.sc));rows.forEach(r=>{if(r.date===today())loadAttendance(r.id)})}
+function renderDay(){const hol=ui.date>='2026-12-27'&&ui.date<='2027-01-10';$('#holiday').classList.toggle('hide',!hol);const d=pISO(ui.date);$('#day-title').textContent=WDL[d.getDay()]+' · '+fdate(ui.date);const rows=db.schedule.filter(r=>r.date===ui.date&&weekFilter(r)).sort((a,b)=>a.time_start.localeCompare(b.time_start));const box=$('#day-list');if(!rows.length){box.innerHTML=hol?'':'<div class="empty"><b>🛫</b>Пар нет</div>';return}box.innerHTML=rows.map((r,i)=>{const id=sid(r.subject),c=col(id);let attHtml='';if(r.date===today()){const canManage=(role==='admin'||role==='starosta');attHtml=`<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn" style="padding:6px 10px;font-size:11px;font-weight:600;width:auto" onclick="event.stopPropagation();markAttendance('${r.id}','${esc(r.subject)}')">Я на паре ✋</button>${canManage?`<button class="btn ghost" style="padding:6px 10px;font-size:11px;font-weight:600;width:auto" onclick="event.stopPropagation();openAttendees('${r.id}','${esc(r.subject)}')">👥 Присутствующие</button>`:''}<span id="att-${r.id}" style="font-size:11px;color:var(--dim)"></span></div>`}return'<article class="strip rise" style="--sc:'+c+';--i:'+i+'" data-sc="'+r.id+'"><div><div class="t mono">'+esc(r.time_start)+'</div><div class="t2 mono">'+esc(r.time_end)+'</div><div class="code">'+code(id)+'</div></div><div><span class="badge '+typeCls(r.type)+'">'+esc(r.type)+'</span><h3>'+esc(r.subject)+'</h3><div class="meta"><span>👤 '+esc(r.teacher||'—')+'</span><span>📍 '+esc(r.room||'—')+'</span></div>'+(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')+attHtml+'</div></article>'}).join('');$$('#day-list .strip').forEach(el=>el.onclick=()=>openPair(el.dataset.sc));rows.forEach(r=>{if(r.date===today())loadAttendance(r.id)})}
 
 function renderSubjects(){const q=ui.sq.toLowerCase().trim();let list=db.subjects.filter(s=>!q||s.name.toLowerCase().includes(q)||(s.auto+s.teacher+s.lessons+s.exam+(s.cheat||'')).toLowerCase().includes(q));const matN=id=>db.materials.filter(m=>m.subject===id).length;const hasExam=id=>db.schedule.some(r=>r.type==='Экзамен'&&sid(r.subject)===id);if(ui.ssort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru'));if(ui.ssort==='exam')list.sort((a,b)=>(hasExam(b.id)-hasExam(a.id))||a.name.localeCompare(b.name,'ru'));if(ui.ssort==='mat')list.sort((a,b)=>matN(b.id)-matN(a.id));
 const pinned=list.filter(s=>ui.pins.subj.has(s.id));const done=list.filter(s=>isAutoDone(s));const rest=list.filter(s=>!ui.pins.subj.has(s.id)&&!isAutoDone(s));
@@ -707,7 +731,7 @@ let html='';Object.keys(bySubj).forEach((subjId,idx)=>{const items=bySubj[subjId
 grouped.innerHTML=html||'<div class="empty"><b>🗂</b>Пусто</div>';
 $$('#hw-grouped .group-hw-head').forEach(el=>el.onclick=()=>{el.classList.toggle('open');$('#'+el.dataset.gid).classList.toggle('open')});
 }
-$$('#hw-list .hw, #hw-pinned-list .hw, #hw-flat .hw, #hw-grouped .hw').forEach(el=>el.onclick=()=>openHw(el.dataset.hw))}
+$$('#hw-pinned-list .hw, #hw-flat .hw, #hw-grouped .hw').forEach(el=>el.onclick=()=>openHw(el.dataset.hw))}
 
 function hwCard(h,i,isPinned,noGroup){const d=daysLeft(h.deadline),hot=isHot(h)&&!isDone(h),over=d!==null&&d<0;const pill=over?'<span class="pill hot">просрочено</span>':d===0?'<span class="pill hot">сегодня</span>':d!==null&&d<=3?'<span class="pill hot">осталось '+d+' дн.</span>':d!==null?'<span class="pill '+(d<=7?'warn':'ok')+'">'+fdate(h.deadline)+'</span>':'<span class="pill">дата не назначена</span>';return'<article class="hw rise'+(hot?' hot':'')+(isDone(h)?' done':'')+'" style="--sc:'+col(h.subject)+';--i:'+i+'" data-hw="'+h.id+'">'+(hot?'<span class="srochno">СРОЧНО</span>':'')+'<button class="pin-btn" style="position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);font-size:14px;display:grid;place-items:center;z-index:2" onclick="event.stopPropagation();togglePin(\'hw\',\''+h.id+'\')">'+(isPinned?'📌':'📍')+'</button><h3>'+code(h.subject)+' · '+esc(nameOf(h.subject))+'</h3><p class="pre">'+esc(h.text.length>168?h.text.slice(0,168)+'…':h.text)+'</p><div class="foot">'+pill+(isDone(h)?'<span class="pill ok">сделано</span>':'')+'<span style="margin-left:auto;color:var(--mute)">подробнее ›</span></div></article>'}
 
@@ -718,8 +742,9 @@ function renderMaterials(){const sel=$('#m-subj');const cur=ui.msubj;sel.innerHT
 $('#m-chips').innerHTML=MC.map(([k,l])=>'<button class="chip'+(ui.mcat===k?' on':'')+'" data-mc="'+esc(k)+'">'+l+'</button>').join('');
 $$('#m-chips [data-mc]').forEach(b=>b.onclick=()=>{ui.mcat=b.dataset.mc;renderMaterials()});
 
-const contactsHTML='<details class="block" style="margin-bottom:12px;cursor:pointer" open><summary style="font-weight:700;color:var(--blue2)">📇 Контакты и почты (нажми на кнопку, чтобы скопировать)</summary><div class="body" style="margin-top:8px">'+CONTACTS.map(c=>'<div class="contact-card"><div class="role">'+esc(c.r)+'</div><b>'+esc(c.n)+'</b>'+(c.x?'<div class="note">'+esc(c.x)+'</div>':'')+'<div class="acts">'+(c.p?'<button onclick="navigator.clipboard.writeText(\''+c.p.replace(/\s/g,'')+'\');toast(\'Телефон скопирован\',\'ok\')">📞 '+esc(c.p)+'</button>':'')+(c.e?'<button onclick="navigator.clipboard.writeText(\''+c.e+'\');toast(\'Почта скопирована\',\'ok\')">✉️ '+esc(c.e)+'</button>':'')+'</div></div>').join('')+'</div></details>';
-$('#mat-contacts').innerHTML=contactsHTML;
+// Контакты показываем только если нет активного фильтра
+const showContacts=(ui.mcat==='all'&&!ui.msubj&&!ui.mq);
+$('#mat-contacts').innerHTML=showContacts?'<details class="block" style="margin-bottom:12px;cursor:pointer" open><summary style="font-weight:700;color:var(--blue2)">📇 Контакты и почты (нажми на кнопку, чтобы скопировать)</summary><div class="body" style="margin-top:8px">'+CONTACTS.map(c=>'<div class="contact-card"><div class="role">'+esc(c.r)+'</div><b>'+esc(c.n)+'</b>'+(c.x?'<div class="note">'+esc(c.x)+'</div>':'')+'<div class="acts">'+(c.p?'<button onclick="navigator.clipboard.writeText(\''+c.p.replace(/\s/g,'')+'\');toast(\'Телефон скопирован\',\'ok\')">📞 '+esc(c.p)+'</button>':'')+(c.e?'<button onclick="navigator.clipboard.writeText(\''+c.e+'\');toast(\'Почта скопирована\',\'ok\')">✉️ '+esc(c.e)+'</button>':'')+'</div></div>').join('')+'</div></details>':'';
 
 const q=ui.mq.toLowerCase().trim();const items=db.materials.filter(m=>(ui.mcat==='all'||m.category===ui.mcat)&&(!ui.msubj||m.subject===ui.msubj)&&(!q||(m.caption+' '+nameOf(m.subject)).toLowerCase().includes(q)));
 const links=items.filter(m=>m.kind==='link'),photos=items.filter(m=>m.kind==='photo');
@@ -729,7 +754,20 @@ $('#mat-empty').innerHTML=photos.length?'':'<div class="empty" style="padding:18
 $$('#mat-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.ph))}
 
 function renderProfile(){const name=LS.get('student_name',tg?.initDataUnsafe?.user?.first_name||'');const total=db.subjects.length, done=ui.autoDone.size, pct=total?Math.round(100*done/total):0;
+
+// Виджет следующей пары
+const now=new Date(), mins=now.getHours()*60+now.getMinutes();
+const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const todayRows=db.schedule.filter(r=>r.date===today()&&weekFilter(r)).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+const nextPair=todayRows.find(r=>toM(r.time_start)>mins);
+const curPair=todayRows.find(r=>toM(r.time_start)<=mins&&toM(r.time_end)>=mins);
+let nextWidget='';
+if(curPair){nextWidget=`<div class="next-pair-widget"><div style="font-size:11px;color:var(--amber);letter-spacing:.8px;text-transform:uppercase">Сейчас идёт</div><b>${esc(curPair.subject)}</b><div class="sub">до ${curPair.time_end} · ${esc(curPair.room||'—')}</div></div>`}
+else if(nextPair){const df=toM(nextPair.time_start)-mins;nextWidget=`<div class="next-pair-widget"><div style="font-size:11px;color:var(--blue2);letter-spacing:.8px;text-transform:uppercase">Следующая пара</div><b>${esc(nextPair.subject)}</b><div class="sub">через ${df>=60?Math.floor(df/60)+'ч ':''}${df%60}м · ${nextPair.time_start} · ${esc(nextPair.room||'—')}</div></div>`}
+else{nextWidget=`<div class="next-pair-widget"><div style="font-size:11px;color:var(--mute);letter-spacing:.8px;text-transform:uppercase">Сегодня пар больше нет</div><b style="color:var(--dim)">Отдыхай 🎉</b></div>`}
+
 $('#profile-content').innerHTML=`
+${nextWidget}
 <div class="block">
 <h4 style="color:var(--blue2)">👤 Профиль студента</h4>
 <div class="body">
@@ -750,13 +788,46 @@ $('#profile-content').innerHTML=`
 <div class="block">
 <h4 style="color:var(--amber)">📝 Мои баллы и заметки по предметам</h4>
 <div class="body" style="max-height:300px;overflow:auto">
-${db.subjects.map(s=>`<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft)">
-<div style="font-size:12px;font-weight:700;color:var(--txt);margin-bottom:4px">${esc(s.name)}</div>
+${db.subjects.map(s=>{const done2=ui.autoDone.has(s.id);return`<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft)">
+<div style="font-size:12px;font-weight:700;color:var(--txt);margin-bottom:4px;display:flex;align-items:center;gap:8px">
+<span style="flex:1">${esc(s.name)}</span>
+<button class="btn ${done2?'ghost':'g'}" style="width:auto;padding:4px 10px;font-size:11px" data-auto="${s.id}">${done2?'↩️':'✅'}</button>
+</div>
 <input class="field" style="margin-bottom:4px" value="${esc(LS.get('points_'+s.id,''))}" placeholder="Мои баллы / рейтинг" onchange="LS.set('points_${s.id}',this.value);toast('Баллы сохранены','ok')">
 <textarea class="field" rows="2" placeholder="Личная заметка (тема доклада, вариант ДЗ...)" onchange="LS.set('notes_${s.id}',this.value);toast('Заметка сохранена','ok')">${esc(LS.get('notes_'+s.id,''))}</textarea>
-</div>`).join('')}
+</div>`}).join('')}
 </div>
-</div>`}
+</div>
+<div class="block">
+<h4 style="color:var(--cyan)">📊 История переклички</h4>
+<div class="body" id="att-history" style="max-height:200px;overflow:auto"><div style="color:var(--mute)">Загрузка...</div></div>
+</div>`;
+
+// Обработчики кнопок автомат/зачёт
+$$('[data-auto]').forEach(b=>b.onclick=()=>{
+const id=b.dataset.auto;
+if(ui.autoDone.has(id))ui.autoDone.delete(id);else ui.autoDone.add(id);
+LS.set('auto_done',[...ui.autoDone]);
+render();
+toast(ui.autoDone.has(id)?'Предмет отмечен как сданный':'Отметка снята','ok');
+});
+
+loadAttHistory();
+}
+
+async function loadAttHistory(){
+const name=LS.get('student_name',tg?.initDataUnsafe?.user?.first_name||'');
+const el=$('#att-history');
+if(!name){el.innerHTML='<div style="color:var(--mute)">Укажите ФИО в профиле</div>';return}
+if(!sb){el.innerHTML='<div style="color:var(--mute)">История доступна только при подключении к Supabase</div>';return}
+const{data,error}=await sb.from('attendance').select('day,subject,time').eq('student',name).order('day',{ascending:false});
+if(error||!data){el.innerHTML='<div style="color:var(--mute)">Не удалось загрузить</div>';return}
+if(!data.length){el.innerHTML='<div style="color:var(--mute)">Вы ещё ни разу не отмечались</div>';return}
+// Статистика
+const totalDays=new Set(data.map(a=>a.day)).size;
+el.innerHTML=`<div style="font-size:12px;color:var(--dim);margin-bottom:8px">Отметился на <b style="color:var(--blue2)">${totalDays}</b> парах</div>`+
+data.map(a=>`<div class="item" style="margin-bottom:4px"><span class="tx">✋ ${esc(a.subject)} · ${fdate(a.day)}${a.time?' ('+esc(a.time)+')':''}</span></div>`).join('');
+}
 
 function renderAdmin(){const isAdmin=role==='admin', isStarosta=role==='starosta';
 $('#role-badge').textContent=role==='admin'?'АДМИН':role==='starosta'?'СТАРОСТА':'ГОСТЬ';
@@ -823,10 +894,10 @@ $('#btn-export').onclick=()=>{const b=new Blob([JSON.stringify(db,null,2)],{type
 function bindDrag(){$$('#hw-list-admin .drag').forEach(el=>{el.addEventListener('dragstart',()=>{dragId=el.dataset.drag;el.classList.add('dragging')});el.addEventListener('dragend',()=>{el.classList.remove('dragging');$$('.item.over').forEach(x=>x.classList.remove('over'))});el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});el.addEventListener('dragleave',()=>el.classList.remove('over'));el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('over');const target=el.dataset.drag;if(!dragId||dragId===target)return;let ids=$$('#hw-list-admin .drag').map(x=>x.dataset.drag);ids.splice(ids.indexOf(dragId),1);ids.splice(ids.indexOf(target),0,dragId);ui.order=ids;LS.set('order',ids);dragId=null;renderAdmin();toast('Порядок сохранён','ok')})})}
 
 function openSheet(title,html){$('#sheet-title').textContent=title;$('#sheet-body').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');tgBack()}
-function closeSheet(){$('#sheet').classList.remove('on');if(!$('#pin').classList.contains('on')&&!$('#viewmodal').classList.contains('on'))$('#scrim').classList.remove('on');tgBack()}
+function closeSheet(){$('#sheet').classList.remove('on');if(!$('#pin').classList.contains('on')&&!$('#viewmodal').classList.contains('on')&&!$('#att-modal').classList.contains('on'))$('#scrim').classList.remove('on');tgBack()}
 function openModal(sel){$(sel).classList.add('on');$('#scrim').classList.add('on');tgBack()}
 function closeModal(sel){$(sel).classList.remove('on');if(!$('#sheet').classList.contains('on'))$('#scrim').classList.remove('on');tgBack()}
-function tgBack(){if(!tg||!tg.BackButton)return;const any=$('#sheet').classList.contains('on')||$('#pin').classList.contains('on')||$('#viewmodal').classList.contains('on')||$('#lb').classList.contains('on')||$('#search').classList.contains('on');try{any?tg.BackButton.show():tg.BackButton.hide()}catch(e){}}
+function tgBack(){if(!tg||!tg.BackButton)return;const any=$('#sheet').classList.contains('on')||$('#pin').classList.contains('on')||$('#viewmodal').classList.contains('on')||$('#att-modal').classList.contains('on')||$('#lb').classList.contains('on')||$('#search').classList.contains('on');try{any?tg.BackButton.show():tg.BackButton.hide()}catch(e){}}
 
 function blockHTML(icon,title,text,c){return'<div class="block"><h4 style="color:'+c+'">'+icon+' '+title+'</h4><div class="body pre">'+esc(text||'—')+'</div></div>'}
 
@@ -836,7 +907,7 @@ function openHw(id){const h=db.homework.find(x=>x.id===id);if(!h)return;const d=
 
 function openSubject(id){const s=db.subjects.find(x=>x.id===id);if(!s)return;const photos=db.materials.filter(m=>m.subject===id&&m.kind==='photo');const links=db.materials.filter(m=>m.subject===id&&m.kind==='link');const rel=db.schedule.filter(r=>sid(r.subject)===id&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);const hw=db.homework.filter(h=>h.subject===id);
 let html=blockHTML('🏆','Автомат и зачёт',s.auto,'var(--green)')+blockHTML('👨‍🏫','Слова преподавателя',s.teacher,'var(--blue2)')+blockHTML('📝','Что было на паре',s.lessons,'var(--violet)')+blockHTML('🎓','К сессии / экзамену',s.exam,'var(--red)');
-if(s.cheat)html+=`<details class="block" style="cursor:pointer"><summary style="font-weight:700;color:var(--magenta)">📄 Шпора к сессии</summary><div class="body pre" style="margin-top:8px">${esc(s.cheat)}</div></details>`;
+if(s.cheat)html+=`<details class="block" style="cursor:pointer"><summary style="font-weight:700;color:var(--magenta)">📄 Шпора к сессии</summary><div class="body pre" style="margin-top:8px">${esc(s.cheat)}</div><button class="btn ghost" style="margin-top:8px" id="share-cheat">📤 Поделиться шпаргалкой</button></details>`;
 if(s.sc)html+=blockHTML('⚖️','Фишка/секрет предмета',s.sc,'var(--amber)');
 if(rel.length)html+='<div class="block"><h4 style="color:var(--cyan)">📅 Ближайшие пары</h4><div class="body">'+rel.map(r=>'• '+fdate(r.date)+' '+r.time_start+' · '+esc(r.type)+' · '+esc(r.room)).join('<br>')+'</div></div>';
 if(hw.length)html+='<div class="block"><h4 style="color:var(--amber)">📝 Задания ('+hw.length+')</h4><div class="body">'+hw.map(h=>'• '+esc(h.text.slice(0,90))+(h.text.length>90?'…':'')).join('<br>')+'</div></div>';
@@ -847,7 +918,9 @@ html+=`<div class="form" style="margin-top:12px"><h3><i>👤</i> Мои балл
 html+=`<button class="btn ${isAuto?'ghost':'g'}" id="btn-auto-done" style="margin-top:8px">${isAuto?'↩️ Отменить автомат (вернуть предмет)':'✅ Отметить как сданное (автомат/зачёт)'}</button>`;
 openSheet(s.name,html);
 $$('#sub-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.sg));
-$('#btn-auto-done').onclick=()=>{if(isAutoDone(s)){ui.autoDone.delete(s.id)}else{ui.autoDone.add(s.id)}LS.set('auto_done',[...ui.autoDone]);render();toast(isAutoDone(s)?'Предмет отмечен как сданный':'Отметка снята','ok');openSubject(id)}}
+$('#btn-auto-done').onclick=()=>{if(isAutoDone(s)){ui.autoDone.delete(s.id)}else{ui.autoDone.add(s.id)}LS.set('auto_done',[...ui.autoDone]);render();toast(isAutoDone(s)?'Предмет отмечен как сданный':'Отметка снята','ok');openSubject(id)};
+const shareBtn=$('#share-cheat');if(shareBtn)shareBtn.onclick=()=>{navigator.clipboard.writeText(s.cheat);toast('Шпаргалка скопирована','ok')};
+}
 
 function openLB(list,i){lb.list=list;lb.i=i;lb.scale=1;lb.x=0;lb.y=0;$('#lb').classList.add('on');paintLB();tgBack()}
 function paintLB(){const p=lb.list[lb.i];if(!p)return;$('#lb-img').src=p.url;$('#lb-cap').textContent=p.caption+' · '+nameOf(p.subject);$('#lb-cnt').textContent=(lb.i+1)+' / '+lb.list.length;applyLB()}
@@ -913,16 +986,85 @@ $$('#week-seg button').forEach(b=>b.onclick=()=>{$$('#week-seg button').forEach(
 $('#s-q').oninput=e=>{ui.sq=e.target.value;renderSubjects()};$('#s-sort').onchange=e=>{ui.ssort=e.target.value;renderSubjects()};
 $('#h-q').oninput=e=>{ui.hq=e.target.value;renderHomework()};$('#h-sort').onchange=e=>{ui.hsort=e.target.value;renderHomework()};
 $('#m-q').oninput=e=>{ui.mq=e.target.value;renderMaterials()};$('#m-subj').onchange=e=>{ui.msubj=e.target.value;renderMaterials()};
-$('#sheet-x').onclick=closeSheet;$('#scrim').onclick=()=>{closeSheet();closeModal('#pin');closeModal('#viewmodal')};$('#pin-cancel').onclick=()=>{pinBuf='';paintPin();closeModal('#pin')};
+$('#sheet-x').onclick=closeSheet;$('#scrim').onclick=()=>{closeSheet();closeModal('#pin');closeModal('#viewmodal');closeModal('#att-modal')};$('#pin-cancel').onclick=()=>{pinBuf='';paintPin();closeModal('#pin')};
 $('#btn-lock').onclick=()=>{role='user';LS.set('role',role);go('schedule');toast('Вышли из админки')};
+$('#btn-admin').onclick=openAdmin;
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal')}}if($('#lb').classList.contains('on')){if(e.key==='ArrowRight')$('#lb-next').click();if(e.key==='ArrowLeft')$('#lb-prev').click()}});
-if(tg&&tg.BackButton)try{tg.BackButton.onClick(()=>{if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal')}})}catch(e){}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal');closeModal('#att-modal')}}if($('#lb').classList.contains('on')){if(e.key==='ArrowRight')$('#lb-next').click();if(e.key==='ArrowLeft')$('#lb-prev').click()}});
+if(tg&&tg.BackButton)try{tg.BackButton.onClick(()=>{if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal');closeModal('#att-modal')}})}catch(e){}
 
+// УВЕДОМЛЕНИЯ О ДЕДЛАЙНАХ
+function showDeadlineNotifications(){
+const area=$('#notif-area');if(!area)return;
+const dismissed=ui.dismissedNotifs;
+const notifs=[];
+db.homework.forEach(h=>{
+if(isDone(h))return;
+const d=daysLeft(h.deadline);
+const key='notif_'+h.id;
+if(dismissed.has(key))return;
+if(d===0)notifs.push({id:h.id,key,text:'🔥 СЕГОДНЯ: '+nameOf(h.subject)+' — '+h.text.slice(0,60)+'…',urgent:true});
+else if(d===1)notifs.push({id:h.id,key,text:'⏰ ЗАВТРА: '+nameOf(h.subject)+' — '+h.text.slice(0,60)+'…',urgent:false});
+else if(d===2)notifs.push({id:h.id,key,text:'📅 Через 2 дня: '+nameOf(h.subject)+' — '+h.text.slice(0,60)+'…',urgent:false});
+});
+area.innerHTML=notifs.map(n=>`<div class="notif-banner" data-nid="${n.key}"><span>${esc(n.text)}</span><button class="x" data-dismiss="${n.key}">✕</button></div>`).join('');
+$$('#notif-area [data-dismiss]').forEach(b=>b.onclick=()=>{
+const key=b.dataset.dismiss;
+ui.dismissedNotifs.add(key);
+LS.set('dismissed_notifs',[...ui.dismissedNotifs]);
+const el=b.closest('.notif-banner');if(el){el.style.transition='.3s';el.style.opacity='0';el.style.transform='translateY(-10px)';setTimeout(()=>el.remove(),300)}
+});
+}
+
+// ПЕРЕКЛИЧКА
 function getStudentName(){let name=LS.get('student_name',tg?.initDataUnsafe?.user?.first_name||'');if(!name){name=prompt('Введите ваше Имя и Фамилию для переклички:');if(name)LS.set('student_name',name.trim())}return name?name.trim():null}
 async function markAttendance(scId,subject){const name=getStudentName();if(!name)return;const time=new Date().toTimeString().slice(0,5);if(sb){const{error}=await sb.from('attendance').insert({day:today(),subject,student:name,time});if(error){saveAttLocal(scId,name,time)}else{toast('Отметка сохранена в облаке','ok')}}else{saveAttLocal(scId,name,time)}loadAttendance(scId)}
 function saveAttLocal(scId,name,time){let att=LS.get('att_'+scId,[]);if(!att.find(a=>a.name===name)){att.push({name,time});LS.set('att_'+scId,att);toast('Отметка сохранена локально','ok')}else{toast('Вы уже отмечены','ok')}}
 async function loadAttendance(scId){let attendees=[];const currentSubject=db.schedule.find(x=>x.id===scId)?.subject||'';if(sb){const{data,error}=await sb.from('attendance').select('student,time').eq('day',today()).eq('subject',currentSubject).order('time');if(!error&&data){attendees=data.map(d=>({name:d.student,time:d.time||''}))}else{attendees=LS.get('att_'+scId,[])}}else{attendees=LS.get('att_'+scId,[])}const el=document.getElementById('att-'+scId);if(el&&attendees.length>0){el.innerHTML='<div class="att-list">✋ '+attendees.length+': '+attendees.map(a=>a.name+(a.time?' ('+a.time+')':'')).join(', ')+'</div>'}}
+
+// МОДАЛКА ПРИСУТСТВУЮЩИХ
+function openAttendees(scId,subject){
+currentAttScId=scId;
+$('#att-modal-subj').textContent=subject+' · '+fdate(today());
+$('#att-modal').classList.add('on');
+$('#scrim').classList.add('on');
+loadAttendeesModal(scId,subject);
+}
+async function loadAttendeesModal(scId,subject){
+let attendees=[];
+if(sb){const{data,error}=await sb.from('attendance').select('id,student,time').eq('day',today()).eq('subject',subject).order('time');if(!error&&data)attendees=data}
+else{attendees=LS.get('att_'+scId,[]).map((a,i)=>({id:'loc'+i,student:a.name,time:a.time||''}))}
+const canManage=(role==='admin'||role==='starosta');
+$('#att-modal-list').innerHTML=attendees.length?attendees.map(a=>`<div class="item" style="justify-content:space-between"><span class="tx">✋ ${esc(a.student)}${a.time?' <span style="color:var(--mute)">('+esc(a.time)+')</span>':''}</span>${canManage?`<button data-att-del="${a.id}" data-att-subj="${esc(subject)}" style="color:var(--red)">🗑</button>`:''}</div>`).join(''):'<div class="empty" style="padding:12px"><b>👥</b>Пока никто не отметился</div>';
+if(canManage){$$('#att-modal-list [data-att-del]').forEach(b=>b.onclick=()=>deleteAttendance(b.dataset.attDel,b.dataset.attSubj,scId))}
+}
+async function deleteAttendance(attId,subject,scId){
+if(!confirm('Удалить отметку?'))return;
+if(sb&&!attId.startsWith('loc')){const{error}=await sb.from('attendance').delete().eq('id',attId);if(error){toast('Ошибка: '+error.message,'err');return}}
+else{let att=LS.get('att_'+scId,[]);const idx=parseInt(attId.replace('loc',''));att.splice(idx,1);LS.set('att_'+scId,att)}
+toast('Отметка удалена','ok');
+loadAttendeesModal(scId,subject);
+loadAttendance(scId);
+}
+$('#att-add-btn').onclick=async()=>{
+const name=$('#att-add-name').value.trim();
+if(!name||!currentAttScId)return;
+const subject=$('#att-modal-subj').textContent.split(' · ')[0];
+const time=new Date().toTimeString().slice(0,5);
+if(sb){const{error}=await sb.from('attendance').insert({day:today(),subject,student:name,time});if(error){toast('Ошибка: '+error.message,'err');return}}
+else{let att=LS.get('att_'+currentAttScId,[]);att.push({name,time});LS.set('att_'+currentAttScId,att)}
+$('#att-add-name').value='';
+toast(name+' отмечен','ok');
+loadAttendeesModal(currentAttScId,subject);
+loadAttendance(currentAttScId);
+};
+$('#att-export').onclick=()=>{
+const list=$$('#att-modal-list .item').map(el=>el.querySelector('.tx').textContent.trim());
+const text=$('#att-modal-subj').textContent+'\n'+list.join('\n');
+navigator.clipboard.writeText(text);
+toast('Список скопирован','ok');
+};
+$('#att-close-modal').onclick=()=>closeModal('#att-modal');
 
 buildKeys();loadAll();setInterval(()=>{renderHero();if(ui.tab==='schedule')renderDay()},30000);setInterval(()=>{if(sb&&!document.hidden)loadAll(true)},60000);if(sb){try{sb.channel('mzo-rt').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(rtTimer);rtTimer=setTimeout(()=>loadAll(true),450)}).subscribe()}catch(e){}}
 </script>
