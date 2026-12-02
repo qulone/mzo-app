@@ -9,24 +9,24 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
---bg:#050a14; --bg2:#0a1120; --surface:#0f1a2e; --surface2:#152441; --overlay:#12203a;
---line:#22375c; --line-soft:#1a2a47; --scrim:rgba(3,7,15,.78);
---txt:#e9f0ff; --dim:#93a7c9; --mute:#61759a;
---blue:#3d7bff; --blue2:#6ea8ff; --cyan:#00c2e8; --violet:#9b6bff; --magenta:#ff4d9d;
---amber:#ffb020; --orange:#ff7a29; --red:#ff3b4e; --green:#2fe08a; --lime:#a3e635;
---teal:#00c2a8; --fuchsia:#d946ef; --sky:#38bdf8; --gold:#facc15;
---scroll-track:#0a1120; --grid:rgba(61,123,255,.07); --glass:rgba(15,26,46,.82);
---shadow:0 18px 40px -22px rgba(0,0,0,.9);
+  --bg:#050a14; --bg2:#0a1120; --surface:#0f1a2e; --surface2:#152441; --overlay:#12203a;
+  --line:#22375c; --line-soft:#1a2a47; --scrim:rgba(3,7,15,.78);
+  --txt:#e9f0ff; --dim:#93a7c9; --mute:#61759a;
+  --blue:#3d7bff; --blue2:#6ea8ff; --cyan:#00c2e8; --violet:#9b6bff; --magenta:#ff4d9d;
+  --amber:#ffb020; --orange:#ff7a29; --red:#ff3b4e; --green:#2fe08a; --lime:#a3e635;
+  --teal:#00c2a8; --fuchsia:#d946ef; --sky:#38bdf8; --gold:#facc15;
+  --scroll-track:#0a1120; --grid:rgba(61,123,255,.07); --glass:rgba(15,26,46,.82);
+  --shadow:0 18px 40px -22px rgba(0,0,0,.9);
 }
 html.light{
---bg:#eef2f9; --bg2:#e4ebf6; --surface:#ffffff; --surface2:#f4f7fc; --overlay:#ffffff;
---line:#d3ddec; --line-soft:#e3eaf5; --scrim:rgba(20,32,56,.5);
---txt:#0d1a30; --dim:#4d6285; --mute:#7286a5;
---blue:#1f5fe0; --blue2:#3d7bff; --cyan:#0090b8; --violet:#7a45e8; --magenta:#e0257c;
---amber:#b57500; --orange:#d95a10; --red:#dc2438; --green:#0f9d58; --lime:#5f8c00;
---teal:#008f7c; --fuchsia:#b026c9; --sky:#0284c7; --gold:#a17800;
---scroll-track:#e4ebf6; --grid:rgba(31,95,224,.07); --glass:rgba(255,255,255,.86);
---shadow:0 16px 34px -24px rgba(20,40,80,.55);
+  --bg:#eef2f9; --bg2:#e4ebf6; --surface:#ffffff; --surface2:#f4f7fc; --overlay:#ffffff;
+  --line:#d3ddec; --line-soft:#e3eaf5; --scrim:rgba(20,32,56,.5);
+  --txt:#0d1a30; --dim:#4d6285; --mute:#7286a5;
+  --blue:#1f5fe0; --blue2:#3d7bff; --cyan:#0090b8; --violet:#7a45e8; --magenta:#e0257c;
+  --amber:#b57500; --orange:#d95a10; --red:#dc2438; --green:#0f9d58; --lime:#5f8c00;
+  --teal:#008f7c; --fuchsia:#b026c9; --sky:#0284c7; --gold:#a17800;
+  --scroll-track:#e4ebf6; --grid:rgba(31,95,224,.07); --glass:rgba(255,255,255,.86);
+  --shadow:0 16px 34px -24px rgba(20,40,80,.55);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 *{scrollbar-width:thin;scrollbar-color:var(--blue) var(--scroll-track)}
@@ -43,10 +43,10 @@ button{background:none;border:0;cursor:pointer}
 a{color:var(--blue2);text-decoration:none}
 .hide{display:none!important}
 #bg{position:fixed;inset:0;z-index:-2;background:
-radial-gradient(120% 80% at 50% -10%,rgba(61,123,255,.22),transparent 60%),
-radial-gradient(90% 60% at 100% 100%,rgba(155,107,255,.16),transparent 65%),
-radial-gradient(70% 50% at 0% 80%,rgba(0,194,232,.12),transparent 60%),
-linear-gradient(180deg,var(--bg),var(--bg2))}
+  radial-gradient(120% 80% at 50% -10%,rgba(61,123,255,.22),transparent 60%),
+  radial-gradient(90% 60% at 100% 100%,rgba(155,107,255,.16),transparent 65%),
+  radial-gradient(70% 50% at 0% 80%,rgba(0,194,232,.12),transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2))}
 #bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(90% 70% at 50% 20%,#000,transparent 85%)}
 #bg::after{content:"";position:absolute;width:70vmax;height:70vmax;left:-20vmax;top:-25vmax;border-radius:50%;background:radial-gradient(circle,rgba(61,123,255,.16),transparent 62%);animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(28vw,22vh,0) scale(1.15)}}
@@ -85,7 +85,7 @@ textarea.field{resize:vertical;min-height:76px;line-height:1.5}
 .btn.v{background:linear-gradient(135deg,var(--violet),var(--magenta));box-shadow:0 10px 24px -14px var(--violet)}
 .btn.ghost{background:var(--surface2);color:var(--txt);border:1px solid var(--line);box-shadow:none}
 .row{display:flex;gap:8px}
-.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;flex-wrap:wrap}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;color:var(--dim);transition:.16s}
 .chip:hover{border-color:var(--blue2);color:var(--txt)}
@@ -97,8 +97,8 @@ textarea.field{resize:vertical;min-height:76px;line-height:1.5}
 .toolbar .field{flex:1}
 .toolbar select{width:auto;min-width:120px}
 .hero{position:relative;overflow:hidden;border-radius:20px;padding:16px;border:1px solid var(--line);background:
-radial-gradient(120% 130% at 0% 0%,rgba(61,123,255,.28),transparent 60%),
-radial-gradient(90% 120% at 100% 100%,rgba(255,77,157,.18),transparent 62%),var(--surface)}
+  radial-gradient(120% 130% at 0% 0%,rgba(61,123,255,.28),transparent 60%),
+  radial-gradient(90% 120% at 100% 100%,rgba(255,77,157,.18),transparent 62%),var(--surface)}
 .hero::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;border:1px dashed var(--line);opacity:.7}
 .hero .date{font-size:27px;font-weight:800;letter-spacing:-.5px}
 .hero .wd{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--blue2)}
@@ -129,7 +129,7 @@ html.light .metric{background:rgba(20,40,80,.05)}
 .strip .t{font-size:16px;font-weight:800;letter-spacing:-.5px}
 .strip .t2{font-size:11px;color:var(--mute)}
 .strip .code{margin-top:7px;font-size:9px;font-weight:800;padding:2px 5px;border-radius:6px;display:inline-block;color:#04101f;background:var(--sc)}
-.strip h3{font-size:14px;font-weight:700;line-height:1.25;padding-right:52px;overflow-wrap:anywhere;word-break:break-word}
+.strip h3{font-size:14px;font-weight:700;line-height:1.25;padding-right:52px}
 .strip .meta{margin-top:6px;font-size:11.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
 .badge{position:absolute;right:11px;top:11px;font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:7px;letter-spacing:.6px;border:1px solid var(--line);background:var(--surface2);color:var(--dim)}
 .badge.exam{background:var(--red);color:#fff;border-color:transparent;animation:blink 2s infinite}
@@ -147,7 +147,7 @@ html.light .metric{background:rgba(20,40,80,.05)}
 .hw.done{opacity:.5}
 .hw.done h3{text-decoration:line-through}
 .hw h3{font-size:12.5px;font-weight:800;color:var(--sc);letter-spacing:.2px;padding-right:76px}
-.hw p{font-size:13px;margin-top:6px;color:var(--txt);overflow-wrap:anywhere;word-break:break-word}
+.hw p{font-size:13px;margin-top:6px;color:var(--txt)}
 .hw .foot{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11.5px;color:var(--dim);flex-wrap:wrap}
 .pill{padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-size:10.5px;font-weight:700}
 .pill.hot{background:var(--red);color:#fff;border-color:transparent}
@@ -162,7 +162,7 @@ html.light .metric{background:rgba(20,40,80,.05)}
 .subj .ar{color:var(--mute);font-size:18px}
 .block{padding:13px;border-radius:15px;border:1px solid var(--line);background:var(--surface)}
 .block h4{font-size:12px;font-weight:800;letter-spacing:.4px;margin-bottom:7px;display:flex;gap:7px;align-items:center}
-.block .body{font-size:13px;color:var(--dim);line-height:1.55;overflow-wrap:anywhere;word-break:break-word}
+.block .body{font-size:13px;color:var(--dim);line-height:1.55}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .gal figure{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;cursor:pointer;background:var(--surface2)}
 .gal img{width:100%;height:100%;object-fit:cover;transition:.3s}
@@ -190,13 +190,13 @@ html.light .metric{background:rgba(20,40,80,.05)}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--magenta));transition:width .25s}
 .stat{font-size:11.5px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
 .stat b{color:var(--txt)}
-.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;z-index:45;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:7px 4px calc(7px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
-.nav{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);font-size:8.5px;font-weight:600;transition:.18s;position:relative}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;z-index:45;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.nav{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);font-size:9.5px;font-weight:600;transition:.18s;position:relative}
 .nav i{font-size:18px;font-style:normal;transition:.22s}
 .nav.on{color:var(--blue2)}
 .nav.on i{transform:translateY(-2px) scale(1.12);filter:drop-shadow(0 4px 10px rgba(61,123,255,.6))}
 .nav.on::after{content:"";position:absolute;top:2px;width:20px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--violet))}
-.nav .b{position:absolute;top:3px;right:10px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center}
+.nav .b{position:absolute;top:3px;right:14px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center}
 .scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(4px);z-index:50;opacity:0;pointer-events:none;transition:.25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:100%;max-width:560px;max-height:86dvh;z-index:60;background:var(--overlay);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transition:transform .34s cubic-bezier(.2,.9,.2,1)}
@@ -248,192 +248,195 @@ mark{background:rgba(255,176,32,.28);color:inherit;border-radius:3px;padding:0 2
 </head>
 <body>
 <div id="bg"></div>
+
 <div class="shell">
-<header class="bar">
-<div class="crest"><span>✈️</span></div>
-<div class="grow">
-<h1>МЗО-122БВ-26</h1>
-<div class="sub">МАИ · Полётный лист</div>
-</div>
-<div class="sync"><i class="dot" id="dot"></i><span id="synctx">офлайн</span></div>
-<button class="iconbtn" id="btn-search" title="Поиск">🔍</button>
-<button class="iconbtn" id="btn-theme" title="Тема">☀️</button>
-</header>
-<div id="modebar" class="hide">Локальный режим — вставьте ключи Supabase, чтобы правки видели все 31 студент.</div>
+  <header class="bar">
+    <div class="crest"><span>✈️</span></div>
+    <div class="grow">
+      <h1>МЗО-122БВ-26</h1>
+      <div class="sub">МАИ · Полётный лист</div>
+    </div>
+    <div class="sync"><i class="dot" id="dot"></i><span id="synctx">офлайн</span></div>
+    <button class="iconbtn" id="btn-search" title="Поиск">🔍</button>
+    <button class="iconbtn" id="btn-theme" title="Тема">☀️</button>
+  </header>
+  <div id="modebar" class="hide">Локальный режим — вставьте ключи Supabase, чтобы правки видели все 31 студент.</div>
 
-<section class="tab on" id="tab-schedule">
-<div class="hero rise">
-<div class="wd" id="hero-wd">—</div>
-<div class="date" id="hero-date">—</div>
-<div class="metrics">
-<div class="metric"><b id="m-pairs">0</b><span>пар сегодня</span></div>
-<div class="metric"><b id="m-next">—</b><span id="m-next-l">до пары</span></div>
-<div class="metric"><b id="m-sess">—</b><span>до сессии</span></div>
-</div>
-<div class="links">
-<a class="link t" href="https://t.me/Timetable_MAI_bot" target="_blank" rel="noopener">🤖 Timetable МАИ</a>
-<a class="link m" href="https://max.ru/maischedule_bot" target="_blank" rel="noopener">📱 Расписание MAX</a>
-</div>
-</div>
-<div class="weeknav">
-<button id="w-prev">‹ Неделя</button>
-<button class="today" id="w-today">Сегодня</button>
-<button id="w-next">Неделя ›</button>
-</div>
-<div class="week" id="week"></div>
-<div class="h2" id="day-title">Пары</div>
-<div id="holiday" class="holiday hide">🎄 Каникулы · пар нет</div>
-<div id="day-list" style="display:flex;flex-direction:column;gap:9px"></div>
-</section>
+  <section class="tab on" id="tab-schedule">
+    <div class="hero rise">
+      <div class="wd" id="hero-wd">—</div>
+      <div class="date" id="hero-date">—</div>
+      <div class="metrics">
+        <div class="metric"><b id="m-pairs">0</b><span>пар сегодня</span></div>
+        <div class="metric"><b id="m-next">—</b><span id="m-next-l">до пары</span></div>
+        <div class="metric"><b id="m-sess">—</b><span>до сессии</span></div>
+      </div>
+      <div class="links">
+        <a class="link t" href="https://t.me/Timetable_MAI_bot" target="_blank" rel="noopener">🤖 Timetable МАИ</a>
+        <a class="link m" href="https://max.ru/maischedule_bot" target="_blank" rel="noopener">📱 Расписание MAX</a>
+      </div>
+    </div>
+    <div class="weeknav">
+      <button id="w-prev">‹ Неделя</button>
+      <button class="today" id="w-today">Сегодня</button>
+      <button id="w-next">Неделя ›</button>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="h2" id="day-title">Пары</div>
+    <div id="holiday" class="holiday hide">🎄 Каникулы · пар нет</div>
+    <div id="day-list" style="display:flex;flex-direction:column;gap:9px"></div>
+  </section>
 
-<section class="tab" id="tab-subjects">
-<div class="toolbar">
-<input class="field" id="s-q" placeholder="Поиск предмета…">
-<select class="field" id="s-sort"><option value="name">А–Я</option><option value="exam">Сначала экзамены</option><option value="mat">Больше материалов</option></select>
-</div>
-<div class="h2" id="subj-pinned-title" style="display:none">📌 Закреплённые</div>
-<div id="subj-pinned-list" style="display:flex;flex-direction:column;gap:8px"></div>
-<div class="h2">Все предметы</div>
-<div id="subj-list" style="display:flex;flex-direction:column;gap:8px"></div>
-</section>
+  <section class="tab" id="tab-subjects">
+    <div class="toolbar">
+      <input class="field" id="s-q" placeholder="Поиск предмета…">
+      <select class="field" id="s-sort"><option value="name">А–Я</option><option value="exam">Сначала экзамены</option><option value="mat">Больше материалов</option></select>
+    </div>
+    <div class="h2">13 дисциплин · сессия и зачёты</div>
+    <div id="subj-list" style="display:flex;flex-direction:column;gap:8px"></div>
+  </section>
 
-<section class="tab" id="tab-homework">
-<div class="toolbar">
-<input class="field" id="h-q" placeholder="Поиск по заданиям…">
-<select class="field" id="h-sort"><option value="dl">По дедлайну</option><option value="subj">По предмету</option><option value="mine">Мой порядок</option></select>
-</div>
-<div class="chips" id="h-chips"></div>
-<div class="chips" id="h-views"></div>
-<div class="h2" id="hw-pinned-title" style="display:none">📌 Закреплённые</div>
-<div id="hw-pinned-list" style="display:flex;flex-direction:column;gap:9px"></div>
-<div class="h2" id="hw-unpinned-title">Остальные задания</div>
-<div id="hw-list" style="display:flex;flex-direction:column;gap:9px"></div>
-</section>
+  <section class="tab" id="tab-homework">
+    <div class="toolbar">
+      <input class="field" id="h-q" placeholder="Поиск по заданиям…">
+      <select class="field" id="h-sort"><option value="dl">По дедлайну</option><option value="subj">По предмету</option><option value="mine">Мой порядок</option></select>
+    </div>
+    <div class="chips" id="h-chips"></div>
+    <div class="chips" id="h-views"></div>
+    <div id="hw-list" style="display:flex;flex-direction:column;gap:9px"></div>
+  </section>
 
-<section class="tab" id="tab-session">
-<div class="h2">🎯 Сессия и дедлайны</div>
-<div id="sess-list" style="display:flex;flex-direction:column;gap:8px"></div>
-</section>
+  <section class="tab" id="tab-materials">
+    <div class="toolbar">
+      <input class="field" id="m-q" placeholder="Поиск материалов…">
+      <select class="field" id="m-subj"><option value="">Все предметы</option></select>
+    </div>
+    <div class="chips" id="m-chips"></div>
+    <div class="h2">Ссылки и методички</div>
+    <div id="mat-links" style="display:flex;flex-direction:column;gap:7px"></div>
+    <div class="h2">Фото с пар</div>
+    <div class="gal" id="mat-gal"></div>
+    <div id="mat-empty"></div>
+  </section>
 
-<section class="tab" id="tab-materials">
-<div class="toolbar">
-<input class="field" id="m-q" placeholder="Поиск материалов…">
-<select class="field" id="m-subj"><option value="">Все предметы</option></select>
-</div>
-<div class="chips" id="m-chips"></div>
-<div id="mat-contacts"></div>
-<div class="h2">Ссылки и методички</div>
-<div id="mat-links" style="display:flex;flex-direction:column;gap:7px"></div>
-<div class="h2">Фото с пар</div>
-<div class="gal" id="mat-gal"></div>
-<div id="mat-empty"></div>
-</section>
+  <section class="tab" id="tab-admin">
+    <div class="row" style="align-items:center;margin-bottom:10px">
+      <div class="h2" style="margin:0;flex:1">Панель управления</div>
+      <button class="iconbtn" id="btn-lock" title="Заблокировать">🔒</button>
+    </div>
+    <div class="form" style="margin-bottom:10px">
+      <h3><i>◈</i> Состояние системы</h3>
+      <div class="stat" id="admin-stat"></div>
+      <div class="row">
+        <button class="btn ghost" id="btn-seed">⬆️ Залить стартовые данные</button>
+        <button class="btn ghost" id="btn-export">💾 Бэкап JSON</button>
+      </div>
+    </div>
 
-<section class="tab" id="tab-admin">
-<div class="row" style="align-items:center;margin-bottom:10px">
-<div class="h2" style="margin:0;flex:1">Панель управления</div>
-<button class="iconbtn" id="btn-lock" title="Заблокировать">🔒</button>
-</div>
-<div class="form" style="margin-bottom:10px">
-<h3><i>◈</i> Состояние системы</h3>
-<div class="stat" id="admin-stat"></div>
-<div class="row">
-<button class="btn ghost" id="btn-seed">⬆️ Залить стартовые данные</button>
-<button class="btn ghost" id="btn-export">💾 Бэкап JSON</button>
-</div>
-</div>
-<div class="form" style="margin-bottom:10px">
-<h3><i>1</i> Пара в расписании</h3>
-<input type="hidden" id="sc-id">
-<div class="row"><input class="field" type="date" id="sc-date"><select class="field" id="sc-type"><option>ЛК</option><option>ПЗ</option><option>ЛР</option><option>Экзамен</option><option>Зачёт</option><option>Коллоквиум</option><option>Доп. ПЗ</option></select></div>
-<div class="row"><input class="field" type="time" id="sc-start"><input class="field" type="time" id="sc-end"></div>
-<input class="field" id="sc-subject" list="dl-subj" placeholder="Предмет">
-<datalist id="dl-subj"></datalist>
-<input class="field" id="sc-teacher" placeholder="Преподаватель">
-<input class="field" id="sc-room" placeholder="Аудитория · напр. Орш. В-407">
-<input class="field" id="sc-note" placeholder="Примечание (необязательно)">
-<div class="row"><button class="btn" id="sc-save">💾 Сохранить пару</button><button class="btn ghost" id="sc-clear" style="width:44%">Сброс</button></div>
-<div class="bulk"><input type="checkbox" id="sc-all"><span id="sc-cnt" style="flex:1">Выбрано 0</span><button class="btn r" id="sc-del" style="width:auto;padding:5px 10px;font-size:11px">Удалить</button></div>
-<div class="list" id="sc-list"></div>
-</div>
-<div class="form" style="margin-bottom:10px">
-<h3><i>2</i> Домашнее задание</h3>
-<input type="hidden" id="hw-id">
-<select class="field" id="hw-subject"></select>
-<textarea class="field" id="hw-text" placeholder="Что сделать"></textarea>
-<div class="row" style="align-items:center">
-<input class="field" type="date" id="hw-deadline">
-<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--red);white-space:nowrap"><input type="checkbox" id="hw-urgent" style="width:16px;height:16px;accent-color:var(--red)">Срочно</label>
-</div>
-<div class="row"><button class="btn r" id="hw-save">💾 Сохранить ДЗ</button><button class="btn ghost" id="hw-clear" style="width:44%">Сброс</button></div>
-<div class="bulk"><input type="checkbox" id="hw-all"><span id="hw-cnt" style="flex:1">Выбрано 0 · тяните ⠿ для порядка</span><button class="btn r" id="hw-del" style="width:auto;padding:5px 10px;font-size:11px">Удалить</button></div>
-<div class="list" id="hw-list-admin"></div>
-</div>
-<div class="form" style="margin-bottom:10px">
-<h3><i>3</i> Карточка предмета</h3>
-<select class="field" id="sub-select"></select>
-<div class="lbl">🏆 Автомат и зачёт</div><textarea class="field" id="sub-auto"></textarea>
-<div class="lbl">👨‍🏫 Слова преподавателя</div><textarea class="field" id="sub-teacher"></textarea>
-<div class="lbl">📝 Что было на паре</div><textarea class="field" id="sub-lessons"></textarea>
-<div class="lbl">🎓 К сессии / экзамену</div><textarea class="field" id="sub-exam"></textarea>
-<button class="btn g" id="sub-save">💾 Обновить предмет</button>
-</div>
-<div class="form">
-<h3><i>4</i> Массовая загрузка фото</h3>
-<select class="field" id="ph-subject"></select>
-<select class="field" id="ph-cat"><option>Домашнее задание</option><option>К сессии / Билеты</option><option>Конспект / С пары</option></select>
-<input class="field" id="ph-cap" placeholder="Подпись · напр. Доска 02.12">
-<input class="field" type="file" id="ph-files" accept="image/*" multiple style="padding:8px">
-<button class="btn v" id="ph-up">📷 Сжать и загрузить (10–30 шт.)</button>
-<div class="prog"><i id="ph-bar"></i></div>
-<div style="font-size:11px;color:var(--dim)" id="ph-txt">Фото сжимаются в браузере до 1600 px — экономит трафик группы.</div>
-<div class="lbl" style="margin-top:6px">Добавить ссылку</div>
-<input class="field" id="ln-cap" placeholder="Название">
-<input class="field" id="ln-url" placeholder="https://…">
-<button class="btn ghost" id="ln-add">🔗 Добавить ссылку</button>
-<div class="list" id="mat-admin"></div>
-</div>
-</section>
+    <div class="form" style="margin-bottom:10px">
+      <h3><i>1</i> Пара в расписании</h3>
+      <input type="hidden" id="sc-id">
+      <div class="row"><input class="field" type="date" id="sc-date"><select class="field" id="sc-type"><option>ЛК</option><option>ПЗ</option><option>ЛР</option><option>Экзамен</option><option>Зачёт</option><option>Коллоквиум</option><option>Доп. ПЗ</option></select></div>
+      <div class="row"><input class="field" type="time" id="sc-start"><input class="field" type="time" id="sc-end"></div>
+      <input class="field" id="sc-subject" list="dl-subj" placeholder="Предмет">
+      <datalist id="dl-subj"></datalist>
+      <input class="field" id="sc-teacher" placeholder="Преподаватель">
+      <input class="field" id="sc-room" placeholder="Аудитория · напр. Орш. В-407">
+      <input class="field" id="sc-note" placeholder="Примечание (необязательно)">
+      <div class="row"><button class="btn" id="sc-save">💾 Сохранить пару</button><button class="btn ghost" id="sc-clear" style="width:44%">Сброс</button></div>
+      <div class="bulk"><input type="checkbox" id="sc-all"><span id="sc-cnt" style="flex:1">Выбрано 0</span><button class="btn r" id="sc-del" style="width:auto;padding:5px 10px;font-size:11px">Удалить</button></div>
+      <div class="list" id="sc-list"></div>
+    </div>
+
+    <div class="form" style="margin-bottom:10px">
+      <h3><i>2</i> Домашнее задание</h3>
+      <input type="hidden" id="hw-id">
+      <select class="field" id="hw-subject"></select>
+      <textarea class="field" id="hw-text" placeholder="Что сделать"></textarea>
+      <div class="row" style="align-items:center">
+        <input class="field" type="date" id="hw-deadline">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--red);white-space:nowrap"><input type="checkbox" id="hw-urgent" style="width:16px;height:16px;accent-color:var(--red)">Срочно</label>
+      </div>
+      <div class="row"><button class="btn r" id="hw-save">💾 Сохранить ДЗ</button><button class="btn ghost" id="hw-clear" style="width:44%">Сброс</button></div>
+      <div class="bulk"><input type="checkbox" id="hw-all"><span id="hw-cnt" style="flex:1">Выбрано 0 · тяните ⠿ для порядка</span><button class="btn r" id="hw-del" style="width:auto;padding:5px 10px;font-size:11px">Удалить</button></div>
+      <div class="list" id="hw-list-admin"></div>
+    </div>
+
+    <div class="form" style="margin-bottom:10px">
+      <h3><i>3</i> Карточка предмета</h3>
+      <select class="field" id="sub-select"></select>
+      <div class="lbl">🏆 Автомат и зачёт</div><textarea class="field" id="sub-auto"></textarea>
+      <div class="lbl">👨‍🏫 Слова преподавателя</div><textarea class="field" id="sub-teacher"></textarea>
+      <div class="lbl">📝 Что было на паре</div><textarea class="field" id="sub-lessons"></textarea>
+      <div class="lbl">🎓 К сессии / экзамену</div><textarea class="field" id="sub-exam"></textarea>
+      <button class="btn g" id="sub-save">💾 Обновить предмет</button>
+    </div>
+
+    <div class="form">
+      <h3><i>4</i> Массовая загрузка фото</h3>
+      <select class="field" id="ph-subject"></select>
+      <select class="field" id="ph-cat"><option>Домашнее задание</option><option>К сессии / Билеты</option><option>Конспект / С пары</option></select>
+      <input class="field" id="ph-cap" placeholder="Подпись · напр. Доска 02.12">
+      <input class="field" type="file" id="ph-files" accept="image/*" multiple style="padding:8px">
+      <button class="btn v" id="ph-up">📷 Сжать и загрузить (10–30 шт.)</button>
+      <div class="prog"><i id="ph-bar"></i></div>
+      <div style="font-size:11px;color:var(--dim)" id="ph-txt">Фото сжимаются в браузере до 1600 px — экономит трафик группы.</div>
+      <div class="lbl" style="margin-top:6px">Добавить ссылку</div>
+      <input class="field" id="ln-cap" placeholder="Название">
+      <input class="field" id="ln-url" placeholder="https://…">
+      <button class="btn ghost" id="ln-add">🔗 Добавить ссылку</button>
+      <div class="list" id="mat-admin"></div>
+    </div>
+  </section>
 </div>
 
 <nav class="tabbar">
-<button class="nav on" data-t="schedule"><i>📅</i>Расписание</button>
-<button class="nav" data-t="subjects"><i>📚</i>Предметы</button>
-<button class="nav" data-t="homework"><i>📝</i>Задания<span class="b hide" id="badge">0</span></button>
-<button class="nav" data-t="session"><i>🎯</i>Сессия</button>
-<button class="nav" data-t="materials"><i>📁</i>Материалы</button>
-<button class="nav" data-t="admin"><i>⚙️</i>Админ</button>
+  <button class="nav on" data-t="schedule"><i>📅</i>Расписание</button>
+  <button class="nav" data-t="subjects"><i>📚</i>Предметы</button>
+  <button class="nav" data-t="homework"><i>📝</i>Задания<span class="b hide" id="badge">0</span></button>
+  <button class="nav" data-t="materials"><i>📁</i>Материалы</button>
+  <button class="nav" data-t="admin"><i>⚙️</i>Админ</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="head"><h3 id="sheet-title"></h3><button class="iconbtn" id="sheet-x">✕</button></div><div class="body" id="sheet-body"></div></div>
+
 <div class="modal" id="pin">
-<div style="text-align:center;font-size:13px;color:var(--dim)">Доступ для админов группы</div>
-<div style="text-align:center;font-size:19px;font-weight:800;margin-top:4px">🔐 Введите ПИН</div>
-<div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
-<div class="keys" id="keys"></div>
-<button class="btn ghost" id="pin-cancel" style="margin-top:10px">Отмена</button>
+  <div style="text-align:center;font-size:13px;color:var(--dim)">Доступ для админов группы</div>
+  <div style="text-align:center;font-size:19px;font-weight:800;margin-top:4px">🔐 Введите ПИН</div>
+  <div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
+  <div class="keys" id="keys"></div>
+  <button class="btn ghost" id="pin-cancel" style="margin-top:10px">Отмена</button>
 </div>
+
 <div class="modal" id="viewmodal">
-<div style="font-size:15px;font-weight:800;margin-bottom:4px">Сохранить вид</div>
-<div style="font-size:12px;color:var(--dim);margin-bottom:10px">Текущие поиск, фильтр и сортировка сохранятся как быстрый чип.</div>
-<input class="field" id="view-name" placeholder="Напр. Горящие дедлайны">
-<div class="row" style="margin-top:10px"><button class="btn" id="view-save">Сохранить</button><button class="btn ghost" id="view-cancel">Отмена</button></div>
+  <div style="font-size:15px;font-weight:800;margin-bottom:4px">Сохранить вид</div>
+  <div style="font-size:12px;color:var(--dim);margin-bottom:10px">Текущие поиск, фильтр и сортировка сохранятся как быстрый чип.</div>
+  <input class="field" id="view-name" placeholder="Напр. Горящие дедлайны">
+  <div class="row" style="margin-top:10px"><button class="btn" id="view-save">Сохранить</button><button class="btn ghost" id="view-cancel">Отмена</button></div>
 </div>
+
 <div id="lb">
-<div class="top"><span class="cap" id="lb-cap"></span><button id="lb-out">－</button><button id="lb-in">＋</button><button id="lb-dl">⬇️</button><button id="lb-x">✕</button></div>
-<div class="stage" id="lb-stage"><img id="lb-img" alt=""><button class="nav prev" id="lb-prev">‹</button><button class="nav next" id="lb-next">›</button><div class="cnt" id="lb-cnt"></div></div>
+  <div class="top"><span class="cap" id="lb-cap"></span><button id="lb-out">－</button><button id="lb-in">＋</button><button id="lb-dl">⬇️</button><button id="lb-x">✕</button></div>
+  <div class="stage" id="lb-stage"><img id="lb-img" alt=""><button class="nav prev" id="lb-prev">‹</button><button class="nav next" id="lb-next">›</button><div class="cnt" id="lb-cnt"></div></div>
 </div>
+
 <div id="search">
-<div class="top"><input class="field" id="g-q" placeholder="Искать везде: флажки, интегралы, Зенин…"><button class="iconbtn" id="g-x">✕</button></div>
-<div class="res" id="g-res"></div>
+  <div class="top"><input class="field" id="g-q" placeholder="Искать везде: флажки, интегралы, Зенин…"><button class="iconbtn" id="g-x">✕</button></div>
+  <div class="res" id="g-res"></div>
 </div>
+
 <div id="toasts"></div>
 
 <script>
+/* ═══════════ НАСТРОЙКИ (ключи уже вшиты) ═══════════
+   SUPABASE_URL — корень проекта, БЕЗ /rest/v1 (библиотека добавляет сама).
+   SUPABASE_ANON_KEY — publishable-ключ, безопасен для браузера.
+   ADMIN_PIN — ПИН вкладки «Админ», сообщите только другу-админу. */
 const SUPABASE_URL      = "https://mvtccnknrdvoqykoojbd.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_07cGMJafskiCkBdNU_ssyA_bMMvAqnv";
 const ADMIN_PIN         = "1226";
+/* ═══════════════════════════════════════════════ */
 
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -447,15 +450,16 @@ const MN=['января','февраля','марта','апреля','мая','
 const fdate=s=>{const d=pISO(s);return d.getDate()+' '+MN[d.getMonth()]};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem('mzo.'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('mzo.'+k,JSON.stringify(v))}catch(e){}}};
+
 const tg=window.Telegram&&window.Telegram.WebApp?window.Telegram.WebApp:null;
 if(tg){try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#050a14')}catch(e){}}
 const sb=(SUPABASE_URL.startsWith('http')&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 
 const META={
-it:{c:'#3d7bff',k:'ИТ'}, infopravo:{c:'#00c2e8',k:'ИП'}, cg:{c:'#9b6bff',k:'КГ'},
-history:{c:'#ffb020',k:'ИС'}, matan:{c:'#ff3b4e',k:'МА'}, philosophy:{c:'#ff4d9d',k:'ФЛ'},
-org:{c:'#ff7a29',k:'ОРГ'}, varkt:{c:'#2fe08a',k:'ВРК'}, vpd:{c:'#a3e635',k:'ВПД'},
-linal:{c:'#00c2a8',k:'ЛА'}, matlog:{c:'#d946ef',k:'МЛ'}, pe:{c:'#38bdf8',k:'ФК'}, events:{c:'#facc15',k:'ИВ'}
+ it:{c:'#3d7bff',k:'ИТ'}, infopravo:{c:'#00c2e8',k:'ИП'}, cg:{c:'#9b6bff',k:'КГ'},
+ history:{c:'#ffb020',k:'ИС'}, matan:{c:'#ff3b4e',k:'МА'}, philosophy:{c:'#ff4d9d',k:'ФЛ'},
+ org:{c:'#ff7a29',k:'ОРГ'}, varkt:{c:'#2fe08a',k:'ВРК'}, vpd:{c:'#a3e635',k:'ВПД'},
+ linal:{c:'#00c2a8',k:'ЛА'}, matlog:{c:'#d946ef',k:'МЛ'}, pe:{c:'#38bdf8',k:'ФК'}, events:{c:'#facc15',k:'ИВ'}
 };
 const ALIAS=[['it','информационные технологии'],['infopravo','информационное право'],['cg','компьютерная графика'],['history','история'],['matan','математический анализ'],['philosophy','философия'],['org','основы российской'],['varkt','варкт'],['vpd','введение в проф'],['linal','линейная алгебра'],['matlog','математическая логика'],['pe','физическая культура'],['pe','физкультура'],['events','ивенты']];
 const sid=t=>{const s=String(t||'').toLowerCase();for(const[id,a]of ALIAS)if(s.includes(a))return id;return null};
@@ -466,10 +470,10 @@ const THU=['2026-12-03','2026-12-10','2026-12-17','2026-12-24'];
 const rawSchedule=[];
 const add=(date,time_start,time_end,subject,type,teacher,room,note='')=>rawSchedule.push({date,time_start,time_end,subject,type,teacher,room,note});
 THU.forEach(d=>{
-add(d,'09:00','10:30','Линейная алгебра и аналитическая геометрия','ЛК','Кузнецова Екатерина Львовна','Орш. В-101');
-add(d,'10:45','12:15','Линейная алгебра и аналитическая геометрия','ПЗ','Скачков Артём Сергеевич','Орш. В-223');
-add(d,'13:00','14:30','Математический анализ','ЛК','Васильев Михаил Иванович','Орш. В-101');
-add(d,'14:45','16:15','Иностранный язык','ПЗ','Татевослян Мария Александровна','Орш. А-507');
+ add(d,'09:00','10:30','Линейная алгебра и аналитическая геометрия','ЛК','Кузнецова Екатерина Львовна','Орш. В-101');
+ add(d,'10:45','12:15','Линейная алгебра и аналитическая геометрия','ПЗ','Скачков Артём Сергеевич','Орш. В-223');
+ add(d,'13:00','14:30','Математический анализ','ЛК','Васильев Михаил Иванович','Орш. В-101');
+ add(d,'14:45','16:15','Иностранный язык','ПЗ','Татевослян Мария Александровна','Орш. А-507');
 });
 add('2026-12-02','11:00','12:30','Математический анализ','Доп. ПЗ','Береснева Евгения Викторовна','ГУК, зона Б, 4 этаж','Важнейшее доп. ПЗ: берём крутые интегралы. Кабинет узнаём на месте.');
 add('2026-12-05','09:00','10:30','Информационные технологии','ЛР','Зенин Артём Игоревич','5-233','Фактически приходить к 10:00, а не к 9:00');
@@ -482,8 +486,8 @@ add('2026-12-21','18:15','19:45','Философия','Зачёт','Цвык / �
 add('2026-12-08','13:00','14:30','Математический анализ','ПЗ','Береснева Евгения Викторовна','Орш. В-205');
 add('2026-12-15','13:00','14:30','Математический анализ','ПЗ','Береснева Евгения Викторовна','Орш. В-205');
 ['2026-12-08','2026-12-15'].forEach(d=>{
-add(d,'14:45','16:15','История России','ПЗ','Вельможко Ирина Николаевна','Орш. В-406','Фактически ведёт Балыш Андрей Николаевич');
-add(d,'16:30','18:00','История России','ЛК','Комаров Алексей Валерьевич','Орш. В-101');
+ add(d,'14:45','16:15','История России','ПЗ','Вельможко Ирина Николаевна','Орш. В-406','Фактически ведёт Балыш Андрей Николаевич');
+ add(d,'16:30','18:00','История России','ЛК','Комаров Алексей Валерьевич','Орш. В-101');
 });
 add('2026-12-08','18:15','19:45','Основы российской государственности','ЛК','Матыцин Александр Анатольевич','Орш. В-101');
 ['2026-12-09','2026-12-16'].forEach(d=>add(d,'09:00','10:30','Физическая культура','ПЗ','кафедра 919','--каф. 919'));
@@ -497,129 +501,103 @@ add('2027-01-19','09:00','12:15','Математический анализ','Э
 add('2027-01-23','09:00','12:15','Информационные технологии','Экзамен','Зенин Артём Игоревич','5-414А');
 
 const SEED={
-schedule:rawSchedule.map((r,i)=>({id:'sc'+i,...r})),
-homework:[
-{id:'hw_varkt',subject:'varkt',deadline:'2026-12-03',urgent:true,text:'Индивидуальные задания по авиационной технике (от руки, А4/тетрадь, без аббревиатур).\nСдать старосте лично в руки до четверга включительно; староста сдаёт 04.12. Один из трёх вопросов знать наизусть + «активная помеха».'},
-{id:'hw_il',subject:'infopravo',deadline:'2026-12-08',urgent:true,text:'Судебная практика по «флажкам» И по авторскому праву. Другую группу за несданное ДЗ отправили на зачёт. Принести распечатки/ссылки на дела.'},
-{id:'hw_ma1',subject:'matan',deadline:'2026-12-02',urgent:true,text:'Доп. ПЗ «крутые интегралы» 02.12, 11:00, ГУК зона Б, 4 этаж. База — тематический конспект 4 и ЛК 11–13.'},
-{id:'hw_ma2',subject:'matan',deadline:'2026-12-09',urgent:false,text:'ДЗ из Кудрявцева: №570, 576, 578, 579, 580, 582, 588, 590, 612, 615, 617. Номера не совпадают с нумерацией сборника Давыдова — уточнить у Бересневой источник.'},
-{id:'hw_ma3',subject:'matan',deadline:'2026-12-09',urgent:false,text:'Готовность к КР по производным (5 тем): Лейбниц; Тейлор/Маклорен; Лопиталь; экстремумы/перегибы; асимптоты. Может пройти в любой день.'},
-{id:'hw_la',subject:'linal',deadline:'2026-12-20',urgent:false,text:'Прорешать ДР Давыдова (245 задач с ответами): матрицы, СЛАУ/ФСР, векторы, прямые. Фокус: обратная через дополнения, параметры, ФСР без угадывания.'},
-{id:'hw_ml',subject:'matlog',deadline:'2026-12-01',urgent:true,text:'КР по матлогике (25–30 стр., ГОСТ, титул МАИ). Слать с общей почты группы на vgsep@yandex.ru. Без скриншотов, без ИИ, ссылки по тексту. Непринятая = −1 балл.'},
-{id:'hw_cg',subject:'cg',deadline:'2026-12-31',urgent:false,text:'5 объектов Blender + отчёт. 5-й объект уникален в группе. Работы слать ТОЛЬКО через старосту (Белозор просил не плодить 100 сообщений).'},
-{id:'hw_it',subject:'it',deadline:'2026-12-31',urgent:false,text:'Лабы 1–4 + отчёт. Отчёт отдельный от компграфики! Оформление как у курсача. Без отчёта нет допуска к экзамену 23.01.'},
-{id:'hw_vpd',subject:'vpd',deadline:'2026-12-09',urgent:true,text:'Коллоквиум: лабы 1–6 + практикум-баланс с доски. Показать все Excel-задачи семинаров, знать формулы ЧП/НДС/ликвидности/оборачиваемости/NPV. Автомат за зачёт.'},
-{id:'hw_ph',subject:'philosophy',deadline:'2026-11-30',urgent:false,text:'Конспекты двух блоков (15+15) и добор КР. Переписка 30.11 прошла; итоги КР без баллов за ПЗ; вопросы к зачёту Цвык вышлет позже.'},
-{id:'hw_hi',subject:'history',deadline:'2026-12-15',urgent:false,text:'Доклады по списку (Первые Романовы, Разин, Пётр I и др.). Распределение у Ани; блиц — по всем темам пары.'},
-{id:'hw_org',subject:'org',deadline:'',urgent:false,text:'КР / тест по ВСЕМУ 2-му разделу учебника. Доклады — по своему распределению из 16 глав учебника.'}
-],
-subjects:[
-{id:'linal',name:'Линейная алгебра и аналит. геометрия',color:META.linal.c,
-auto:'Автомата нет — экзамен 15.01.2027.\nСкачков ДЗ строго не контролирует: достаточно, чтобы ответ назвал один из группы, но уметь решать обязательно.\nКР — строго. После КР домашки нет; самостоятельные дают дополнительные баллы к КР.',
-teacher:'Лекции — Кузнецова Екатерина Львовна, профессор кафедры 916. Практики — Скачков Артём Сергеевич.\nКузнецова отмечает посещаемость сама и периодически просит конспекты у сидящих на задних рядах.\nОптимально: сесть на два ряда ближе либо подходить и отмечаться у неё после пары.\nН в ведомости убирает только преподаватель/деканат — староста не может.\nДобрая к тем, кого часто видит на лекциях, прислушивается к рекомендациям.\nСистемы решать методом Гаусса.',
-lessons:'09.10 — КР (были параметры); баллы у староста. В следующей КР будет то, что получалось хуже всего.\n15.10 — самостоятельная, чтобы добавить балл к КР; договаривались и о второй.\n22.10 — разбирались с отметками и листом посещаемости.\n11.11 — преподаватель не пришёл, прождали 20 минут; создана отдельная группа для сдачи ДЗ.\n26.11 — определения эллипса; пройдены все 26 тем программы.',
-exam:'Экзамен 15.01.2027, 9:00–12:15, Орш. В-201 (Кузнецова).\n📌 Формулы: A⁻¹ = adjA/detA (det→дополнения→транспонировать→делить); Крамер: xᵢ=Δᵢ/Δ, Δ≠0; Кронекер–Капелли: rankA=rank(A|b), свободных n−r; ФСР: k=n−r векторов, X=X₀+ΣcᵢEᵢ; [v]E = P_E←F·[v]F; [a,b,c] — объём параллелепипеда; прямая на плоскости: 8 форм, нормаль (A,B), направляющий (−B,A).\n📌 Материалы: Задачник Давыдова (245 задач с ответами, каф. 916, 2026) и лекции 1–5.'},
-{id:'matan',name:'Математический анализ',color:META.matan.c,
-auto:'Автомата НЕТ — все идут на экзамен 19.01.2027.\nКР — это рубежный контроль, возможно, как допуск к экзамену.\nПереписывать КР не разрешает, но по уважительной причине (повестка, справка) может войти в положение и дать написать.',
-teacher:'Лекции — Васильев Михаил Иванович. Практики — Береснева Евгения Викторовна.\nБереснева устраивает «летучки»: пример, который нужно решить за 5 минут прямо на паре.\nНа КР разрешён лист А4: все формулы, свойства пределов и теория, которую она даёт.\nУчебник — Кудрявцев, три тома, первые главы; темы лекций с учебником совпадают.',
-lessons:'01.12 — начались интегралы.\n02.12 в 11:00 — важнейшее доп. ПЗ: ГУК, зона Б, 4 этаж, берём крутые интегралы.\nКР переносилась несколько раз (17.11 — «через неделю», затем «может, вообще не будет»).',
-exam:'Экзамен 19.01.2027, 9:00–12:15, Орш. В-201 (Васильев).\n📌 Формулы: Эквивалентности при x→0: sinx~x, tgx~x, ln(1+x)~x, eˣ−1~x, 1−cosx~x²/2, (1+x)ᵃ−1~ax; Лопиталь только для 0/0 и ∞/∞; Тейлор: eˣ=1+x+x²/2+x³/6, sinx=x−x³/6, cosx=1−x²/2, ln(1+x)=x−x²/2+x³/3; Ньютон–Лейбниц: ∫ab f = F(b)−F(a); Схема исследования: 9 шагов (область→чётность→асимптоты→f′→f″→график).\n📌 Материалы: Лекции Селиванова (ЛК 1–16), тематические конспекты 1–5 и задачник Давыдова (500 задач).'},
-{id:'infopravo',name:'Информационное право',color:META.infopravo.c,
-auto:'Автомат: переписывать контрольные на хорошие оценки до конца семестра — можно даже на самом зачёте.\nАльтернатива: на зачёте ответить на её вопросы по любой теме из КР (учить больше и сложнее, чем переписать КР).',
-teacher:'Яковлева Маргарита Владимировна.\nПосещаемость отмечает только староста.\nО переписывании можно договориться, в том числе после больничного.\nЗа несданное ДЗ другую группу отправила на зачёт — относитесь серьёзно.',
-lessons:'КР1: Конституция, Доктрина информационной безопасности РФ, ФЗ-149 «Об информации».\nКР2: 436-ФЗ («флажки», дети и информация), персональные данные + ЭЦП, государственная и коммерческая тайна, СМИ, статус журналиста, иноагенты.\nКР3: объекты и субъекты авторского права + ПО, коммерциализация, патентное право + топологии интегральных микросхем + ноу-хау, средства индивидуализации юрлиц, личные и имущественные права.',
-exam:'Зачёт: вопросы по темам трёх контрольных.\n📌 Шпаргалка по статьям и порогам:\n• Флажки: дети 436-ФЗ/6.17 КоАП; ВОВ 354.1 УК; терцелостность 20.3.2 КоАП/280.1 УК; фейки ВС 20.3.3 КоАП/280.3 УК; гостайна 5485-1/283 УК; ненависть 20.3.1 КоАП/282 УК.\n• Пороги: агрегатор >1 млн/сут (хранить 6 мес), соцсеть >500 тыс (жалобы ≤30 дн, блогеры >10 тыс), АУВС >100 тыс, классифайд >100 тыс (ЕСИА), ОРИ: метаданные 3 года, содержимое 6 мес.\n• ЭП: ПЭП / НЭП / УКЭП (= бумага с печатью). Коммерческая тайна: нельзя скрывать зарплату.'},
-{id:'matlog',name:'Математическая логика и теория алгоритмов',color:META.matlog.c,
-auto:'Курсач вместо экзамена: если сдать курсовую пораньше — на лекции можно не ходить, оценка ставится за курсач (вплоть до 5).\nОтказываетесь от курсача — будет сложный экзамен по лекциям.\nОбъём около 30 страниц (28 уже мало), побольше таблиц и рисунков, плюс презентация по теме курсовой.',
-teacher:'Пятовский Сергей Евгеньевич — «вайбовый», лекции сложные.\nНастоятельно рекомендовал взять в библиотеке МАИ всевозможные учебники по матлогике.\nПрогоняет курсачи через АНТИПЛАГИАТ. Если видит пометку ИИ — отправляет на зачёт и будет гонять по содержанию курсовой.',
-lessons:'ДЗ по ходу семестра: таблица умножения на машине Тьюринга (умножение унарных чисел, всё записывается в ячейки); расчёт KPI (прибыли) на алгоритме Маркова; полином Жегалкина (31.10).\nЛабораторные проходят в 231 и 414 аудиториях 5 корпуса — берите флешки.',
-exam:'Зачёт/защита курсача; без курсача — экзамен по лекциям (алгебра логики, машина Тьюринга, алгоритмы Маркова, полином Жегалкина).\n📌 Формулы и материалы: Почта для сдачи КР: vgsep@yandex.ru (слать с MZO-122bv-26@yandex.ru); 11 законов алгебры логики + 5 операций (&,∨,¬,→,≡); СДНФ→АНФ: ∨ заменить на ⊕, x̄ = 1⊕x (полином Жегалкина); Машина Тьюринга: таблица умножения унарных (q0–q5); Марков: KPI=ФАКТ/ПЛАН, 10 правил; Образцы курсачей: Черникова (нечёткая логика) и Валентик (графы Гамильтона).'},
-{id:'cg',name:'Инженерная и компьютерная графика (каф. 315)',color:META.cg.c,
-auto:'Зачёт = успешный бумажный отчёт с 3D-моделями:\n1) стол 2) стул 3) яблоко 4) чашка с блюдцем 5) произвольный объект — у каждого свой, чтобы не повторялся в группе.\nОтчёт в виде курсовой: скриншоты моделей + описание, как делал.\nПрограмма любая удобная: Blender (бесплатный, рекомендован), можно SolidWorks.',
-teacher:'По расписанию — Бехтин Владимир Анатольевич; фактически курс ведёт Зенин Артём Игоревич.\nВ отчёте писать ФИО: Зенин Артём Игоревич.\nПрактики — сидите и смотрите его презентацию; на лабораторные можно не ходить (он сам это говорит), главное — отчёт.\nРаботы отправлять ТОЛЬКО через Эмира.',
-lessons:'07.10 — семинар отменён (созвонились).\n14.10 — отпустил домой.\n21.10 — просил принести сделанное на флешке; разрешил показывать с ноутбука.\n11.11 — преподаватель не пришёл, прождали 20 минут.\n18.11 — пара отменена, перенос на следующую среду.',
-exam:'Зачёт по итогам отчёта до конца семестра.\n📌 Горячие клавиши Blender:\nShift+A добавить, G move, S scale, R rotate, Shift+D duplicate, Tab edit, X delete, Ctrl+R loop cut, E extrude, I inset, O proportional.'},
-{id:'vpd',name:'Введение в проф. деятельность',color:META.vpd.c,
-auto:'Автомат: работать на парах, вовремя сдавать работы и посещать.\n9 декабря — коллоквиум НА ПОЛУЧЕНИЕ АВТОМАТА: показать все задачи с семинаров; будет спрашивать про сами Excel-таблицы.',
-teacher:'Суркова Анна Анатольевна.\nСеминары стабильно по средам в 11:30 вместо субботы, 5 корпус, аудитория 301.\nЦенит работу в Excel; чужую таблицу сохранять КОПИЕЙ, чтобы не испортить оригинал.',
-lessons:'17.11 — контрольная. Темы: формы отчётности (баланс, отчёт о движении денежных средств, отчёт о финансовых результатах); формулы ЧП, рентабельности продаж, НДС в бюджет, страховых взносов; анализ ликвидности (формулы); анализ оборачиваемости и рентабельности (формулы); методы ценообразования (затратный — формулы, рыночный — графики); плюс анализ проектов и аналитика банковской деятельности.\n25.11 — последнее ПЗ.',
-exam:'Коллоквиум 09.12, 11:30, ауд. 301 (5 корпус): все задачи с семинаров + вопросы по Excel-таблицам.\n📌 Формулы для коллоквиума:\n• ЧП = выручка без НДС − затраты без НДС − налог на прибыль 25%\n• НДС бюджет = НДС нач. − НДС выч. Взносы 30,2%\n• Ликвидность: в знаменателе всегда краткосрочные обязательства\n• Оборачиваемость (дни) = 365·показатель / выручка\n• Рентабельность продаж >10%, активов >10%, СК >15%\n• FV=PV·(1+i)ⁿ; NPV>0 (дисконт 24% в лабе 5)\n• Рекомендованные книги: Бланк, Колтынюк, Никонова, Бочаров.'},
-{id:'it',name:'Информационные технологии',color:META.it.c,
-auto:'Зачёта нет — экзамен 23.01.2027.\nДопуск к сессии = отчёт по всем лабораторным (№1–4 + практикум).\nОтчёт ОТДЕЛЬНЫЙ от комп. графики: оформляется так же (скрины + описания), но это разные предметы.\nПросто файлы лаб скидывать не надо — нужен именно отчёт, печатный.',
-teacher:'Зенин Артём Игоревич.\nЛабораторные фактически с 10:00, а не с 9:00 — подтверждено 21.10, 07.11 и 20.11.\nЛабу можно сделать дома и отправить, но отчёт обязателен.\nАудитория 5-233 (иногда 232 — уточняйте).',
-lessons:'21.11 — третья лабораторная, берутся листы с заданиями у преподавателя.\nФото листов есть по лабам 1, 3 и 4; лист №2 в группе не нашли — ищите.\nВ этом семестре нужно закрыть практикум до лабы №4.',
-exam:'Экзамен 23.01.2027, 9:00–12:15, ауд. 5-414А.\nФормат: тянешь билет и письменно расписываешь вопросы на листке.\nВ открытом доступе только ТЕМЫ, самих вопросов не будет.\nАктуальные вопросы Зенин обещал скинуть после последней лекции.'},
-{id:'history',name:'История России',color:META.history.c,
-auto:'Автомат: 4 оценки за доклады. Иначе — зачёт с блиц-опросом.\nДоклад рассказывать САМОМУ, без текста и без презентаций, 5–10 минут, затем его дополнительные вопросы.',
-teacher:'Семинары фактически ведёт Балыш Андрей Николаевич (в расписании ПЗ — Вельможко И.Н., лекции — Комаров А.В.).\nПеребивает рассказчика, спрашивает даты и детали, блиц — по всему материалу подряд.\nТерпеливый, но злить его не стоит; с 17.11 начал отмечать посещаемость.',
-lessons:'01.12 — новые темы: Первые Романовы (церковный раскол; внешняя политика + Сибирь), восстание Степана Разина, Пётр I (внешняя политика).\n29.11 — Лжедмитрий I и Болотников, Лжедмитрий II, Шуйский и Скопин-Шуйский, 1-е и 2-е ополчения, Земские соборы, системы управления.',
-exam:'Зачёт: блиц-опрос и вопросы по лекциям.\nЛекции по истории с соседнего потока — в материалах (23.11).\nТексты докладов группы скидывают в файлы чата — читайте, чтобы готовиться к блицу.'},
-{id:'philosophy',name:'Философия',color:META.philosophy.c,
-auto:'Рейтинг, максимум 160 баллов:\n• две КР по 50 = 100\n• конспекты = 30 (показать можно, только если ходил и меньше 2 пропусков за блок; блоков два — перед каждой КР)\n• ПЗ = 30 (оценка 5 → 30, 4 → 20, 3 → 10; либо зачёт/незачёт: зачёт → 30)\nАвтомат: от 60 → 3, от 110 → 4, от 150 → 5.',
-teacher:'Лекции — Цвык. Практики — Крянев Владимир Юрьевич.\nКрянев: мини-семинары около 40 минут, доклады очень кратко (2–3 минуты), за активность есть толк — берите доклады.\nЦвык: результаты КР прислала 28.11; переписать пропущенную КР по справке/служебной записке можно было 30.11 в 16:30 или 18:15, ауд. 507В.',
-lessons:'09.11 и 16.11 — мини-семинары в 12:30, ауд. 711 ГУК (А), вместо пары 30.11.\n23.11 — вторая КР (письменные ответы на вопросы) и последнее ПЗ.\nДоклады брали: древний Китай, греческая философия, Кант, средневековая, Декарт (рационализм), Гегель.',
-exam:'Зачёт 21.12.2026, 18:15, Орш. В-101 — для тех, кто не набрал рейтинг.\nУчебники: Канке (для технических вузов), Спиркин А.Г. «Философия», 2006 — или любой вузовский.\n14 тем докладов от Крянева: онтология, гносеология, аксиология, древнегреческая (Платон, Аристотель), средневековая (номинализм, реализм), восточная (Индия, Китай), Декарт, Кант, Гегель (диалектика), философия воли (Шопенгауэр, Ницше), психоанализ (Фрейд, Юнг), экзистенциализм (Хайдеггер, Сартр), постмодернизм, теории постиндустриального общества.'},
-{id:'org',name:'Основы российской государственности (ОРГ)',color:META.org.c,
-auto:'Совет куратора: лучше получить автомат и не переживать из-за этого предмета.\nПлюсики: сочинение «Как я посетил музей Победы» (для тех, кто был на экскурсии), фотоотчёт с театра/экскурсии.\nДоклад: презентация + текстовый документ минимум 2 страницы, Times New Roman 14.\nВремя 5–7 минут; оригинальность текста выше 66%; цитаты — со сносками; не менее 2–3 источников.',
-teacher:'Лекции — Матыцин Александр Анатольевич. Практики фактически ведёт Матыцын Владимир Александрович (в расписании — Сушков Д.Д.).\nСвободный формат презентаций про родной город, регион или любую достопримечательность; строгих рамок нет, важен качественный материал и хороший дизайн.\nГибкий: согласовал поход в театр вместо пары. Бывает в командировках, тестовые формы часто слетают — пары могут отменяться.',
-lessons:'19.11 в 19:00 — спектакль «Пиковая дама», Театриум Терезы Дуровой (м. Добрынинская / Серпуховская), вместо пары, по Пушкинской карте. Группе понравилось.\n30.11 — онлайн-тест отменён: у преподавателя снова слетела тестовая форма, «сегодня отдыхаем».',
-exam:'КР / тест по ВСЕМУ 2-му разделу учебника — работа неизбежна, дата плавает.\nВопросы на зачёт — файл в чате от 09.11.\nТемы докладов из учебника: 4.2, 4.4 «Политическая система России», «Новая конституционная архитектура России» и др.'},
-{id:'varkt',name:'ВАРКТ',color:META.varkt.c,
-auto:'Зачёт для всех.\nДопуск к зачёту = сданные индивидуальные задания по авиационной технике. Без них не допустит.\nНа зачёте: выучить три двигателя и учёных; будет спрашивать конспекты.',
-teacher:'Игорь Геннадьевич.\nОформление строго ОТ РУКИ: формат А4 — тетрадный или чистый лист.\nЛист должен быть без «огрызков»: если вырываете из тетради — обязательно обрезайте края.\nНенавидит сокращения: аббревиатуру «ВАРКТ» не писать, только полное название предмета. Нужны ваши ФИО, группа и предмет; ФИО преподавателя не нужно.',
-lessons:'30.10 — занятия в аудитории 243 (корпус 3); пару перенесли с 9:00, часть группы приехала зря.\nЛабораторные = обычные семинары: может вызвать к доске, контрольных не даёт.\n07.11 — большой конспект по двигателям: 5 частей ТРД (входное устройство, компрессор, камера сгорания, турбина, регулируемое реактивное сопло), топливные баки и выработка, ТС-1, двухконтурный ТРВД (преимущества, создатель Архип Люлька), ракетный двигатель (окислитель, автономность, два насоса, рубашка охлаждения, >2000°, Циолковский К.Э.), удельный импульс, 5 слоёв атмосферы, реголит, закон сохранения импульса, основы аэродинамики (хорда, толщина, обвод, средняя линия, кривизна, угол атаки).',
-exam:'Дедлайн индивидуальных заданий: 3 декабря (четверг) включительно — передать Эмиру.\nЗачёт: три двигателя + учёные + конспекты.\nВсе лекции ВАРКТ с датами — файл в чате от 23.11.'},
-{id:'pe',name:'Физкультура',color:META.pe.c,
-auto:'Зачёт по посещаемости секции или планерной.\nФормат выбираете сами — уточняйте на кафедре 919.',
-teacher:'Кафедра 919.\nЗанятия: среда 9:00–10:30 и суббота 14:45–16:15.\nСекция или планерная — смотрите сами, что у вас.',
-lessons:'Регулярные занятия по расписанию: субботы 05.12, 12.12, 19.12 в 14:45; среды 09.12 и 16.12 в 9:00.\nПосещаемость фиксирует кафедра.',
-exam:'Зачёт: посещаемость и нормативы — точные требования уточнить на кафедре 919.'},
-{id:'events',name:'Ивенты и мероприятия',color:META.events.c,
-auto:'Раздел профорга: мероприятия группы.\nУчастие даёт плюсики по ОРГ — музей Победы (сочинение) и театр (фотоотчёт).',
-teacher:'Новые события профорг добавляет через вкладку «Админ».\nПушкинская карта: билеты на спектакли 600–1500 ₽ в зависимости от места.\nВажно: сайт Театриума часто пишет «не удалось провести оплату» — деньги списываются, а билет приходит на почту. Пробуйте несколько раз, проверяйте почту.',
-lessons:'Сентябрь — экскурсия в Музей Победы; за неё Матыцын даёт плюсик и сочинение «Как я посетил музей Победы».\n19.11, 19:00 — «Пиковая дама» в Театриуме Терезы Дуровой (м. Добрынинская / Серпуховская), около 1 часа, вместо пары ОРГ — согласовано с преподавателем. От оршанки ехать около 50 минут.',
-exam:'Новые мероприятия — здесь и в объявлениях профорга.\nФотоотчёты с мероприятий присылайте старосте или профоргу для плюсиков по ОРГ.'}
-],
-materials:[
-{id:'m_la_1',subject:'linal',category:'Задачник',caption:'Давыдов: 245 задач ЛАиАГ с ответами (каф. 916, 2026)',url:'',kind:'link'},
-{id:'m_la_2',subject:'linal',category:'Лекции',caption:'Лекции 1–5: матрицы, СЛАУ, пространства, преобразования, векторы',url:'',kind:'link'},
-{id:'m_ma_1',subject:'matan',category:'Лекции',caption:'Селиванов ЛК 1–16 (полный курс 1 семестра)',url:'',kind:'link'},
-{id:'m_ma_2',subject:'matan',category:'Конспекты',caption:'Тематические 1–5: введение, пределы, производные, интегралы',url:'',kind:'link'},
-{id:'m_ma_3',subject:'matan',category:'Задачник',caption:'Давыдов: 500 задач с ответами + обзор методов интегрирования',url:'',kind:'link'},
-{id:'m_ml_1',subject:'matlog',category:'Теория',caption:'Законы алгебры логики (11) + операции (5) + доска СДНФ/АНФ',url:'',kind:'link'},
-{id:'m_ml_2',subject:'matlog',category:'Практика',caption:'Машина Тьюринга (умножение унарных), Марков KPI=ФАКТ/ПЛАН',url:'',kind:'link'},
-{id:'m_ml_3',subject:'matlog',category:'Образцы',caption:'Курсачи Черникова (нечёткая логика) и Валентик (графы Гамильтона)',url:'',kind:'link'},
-{id:'m_il_1',subject:'infopravo',category:'Шпаргалки',caption:'3 версии шпаргалки + презентация «флажки» со санкциями',url:'',kind:'link'},
-{id:'m_vpd_1',subject:'vpd',category:'Лабы',caption:'Excel 5/6 семестр: лабы 1–6 с числами + практикум-баланс',url:'https://docs.google.com/spreadsheets/d/1adDOduApsu_d8o8Ba4NN4b_zPc30fynxY9nhC60HYM8/edit?usp=drivesdk',kind:'link'},
-{id:'m_vpd_2',subject:'vpd',category:'Книги',caption:'Бланк, Колтынюк, Никонова, Бочаров (рекомендованы)',url:'',kind:'link'},
-{id:'m_cg_1',subject:'cg',category:'Образцы',caption:'3 исходника отчёта Blender (стол/стул/яблоко/чашка + монитор/диван/тумба)',url:'https://drive.google.com/file/d/1rr2kWWDL6JZkq6kb4GuMJkaTD1lt3qaJ/view?usp=sharing',kind:'link'},
-{id:'ln_linal_tg',subject:'linal',category:'Домашнее задание',caption:'TG-группа для сдачи ДЗ по линалу',url:'https://t.me/+6nkZK7iJo_plNzIy',kind:'link'},
-{id:'ln_matlog_yt',subject:'matlog',category:'Конспект / С пары',caption:'Видео: машина Тьюринга, умножение (YouTube)',url:'https://youtu.be/ZOOQzu72jfI',kind:'link'},
-{id:'ln_org_cyber',subject:'org',category:'Конспект / С пары',caption:'Смутное время: причины, этапы, последствия (CyberLeninka)',url:'https://cyberleninka.ru/article/n/smutnoe-vremya-v-rossii-prichiny-etapy-posledstviya/viewer',kind:'link'},
-{id:'ln_il_doc',subject:'infopravo',category:'Конспект / С пары',caption:'Доктрина информационной безопасности РФ (МИД)',url:'https://share.google/kRDEJRJ0Klnb47lmp',kind:'link'},
-{id:'ln_hi_boosty',subject:'history',category:'Конспект / С пары',caption:'Доп. материалы преподавателя истории (Boosty)',url:'https://boosty.to/anb.history/about',kind:'link'},
-{id:'ln_ev_teatrium',subject:'events',category:'Конспект / С пары',caption:'Театриум Терезы Дуровой — «Пиковая дама»',url:'https://teatrium.ru/repertoire/pikovaya-dama/',kind:'link'}
-]
+ schedule:rawSchedule.map((r,i)=>({id:'sc'+i,...r})),
+ homework:[
+  {id:'hw0',subject:'varkt',deadline:'2026-12-03',urgent:true,text:'Индивидуальные задания по авиационной технике — допуск к зачёту.\nОТ РУКИ, формат А4 (тетрадный или чистый), лист без «огрызков» — края обрезать.\nНЕ писать аббревиатуру «ВАРКТ»: полное название предмета + ФИО + группа (ФИО препода не нужно).\nЗнать «активную помеху» и дату Засядко; хотя бы 1 из 3 заданий — свободно.\nПередать ЛИЧНО Эмиру до 3 декабря включительно — он сдаёт 4 декабря.'},
+  {id:'hw1',subject:'matan',deadline:'2026-12-02',urgent:true,text:'Доп. ПЗ по интегралам сегодня в 11:00 — ГУК, зона Б, 4 этаж (кабинет узнаём на месте).'},
+  {id:'hw2',subject:'vpd',deadline:'2026-12-09',urgent:true,text:'Коллоквиум НА АВТОМАТ: показать все задачи с семинаров, будут вопросы по самим Excel-таблицам.\n9 декабря, 11:30, ауд. 301 (5 корпус). Таблицу сохранять КОПИЕЙ, чтобы не испортить оригинал.'},
+  {id:'hw3',subject:'matan',deadline:'2026-12-08',urgent:false,text:'ДЗ из задачника: №576, 578, 580, 579, 570, 582, 590, 588, 612, 615, 617.\nПлюс готовиться к КР по производным — дата плавает, может быть в любой момент.'},
+  {id:'hw4',subject:'history',deadline:'2026-12-08',urgent:false,text:'Новые доклады (распределение от 01.12):\n1. Первые Романовы: церковный раскол — 3 докладчика\n2. Первые Романовы: внешняя политика + отношения с Сибирью — 3\n3. Восстание Степана Разина — 2\n4. Пётр I: внешняя политика — 3\nРассказывать САМИМ, без текста и презентаций, 5–10 минут + его доп. вопросы.'},
+  {id:'hw5',subject:'infopravo',deadline:'2026-12-16',urgent:false,text:'Найти судебную практику по «флажкам» (436-ФЗ) И по авторскому праву — подготовить ОБА варианта.\nДругую группу за несданное ДЗ отправили на зачёт — не повторяем их ошибку.'},
+  {id:'hw6',subject:'linal',deadline:'2026-12-10',urgent:false,text:'ДЗ сдавать в отдельную TG-группу (ссылка в «Материалах») ответом на файл задания.\nСистемы решать методом Гаусса. Уметь решать обязательно — КР строго.'},
+  {id:'hw7',subject:'philosophy',deadline:'2026-12-21',urgent:false,text:'Проверить свой рейтинг: 60+ → 3, 110+ → 4, 150+ → 5 (максимум 160).\nЗабрать у Ани все работы и хранить конспекты до конца семестра — это 30 баллов.\nЕсли оценки за рейтинг не будет — зачёт 21.12 в 18:15, Орш. В-101.'},
+  {id:'hw8',subject:'cg',deadline:'2026-12-26',urgent:false,text:'Отчёт с 3D-моделями: стол, стул, яблоко, чашка с блюдцем + свой уникальный объект (не повторяться в группе).\nБумажный отчёт как курсовая: скриншоты моделей + описание, как делал. В отчёте ФИО: Зенин Артём Игоревич.\nОтправлять ТОЛЬКО через Эмира. Проверка длится больше месяца — не затягивать.'},
+  {id:'hw9',subject:'matlog',deadline:'2026-12-26',urgent:false,text:'Курсовая (~30 страниц, таблицы и рисунки, презентация по теме).\nПрисылать Ане — она отправляет на общую почту Пятовского.\nАнтиплагиат: при пометке ИИ будет гонять по содержанию на зачёте. Дату печатной сдачи уточнить.'},
+  {id:'hw10',subject:'it',deadline:'2026-12-31',urgent:false,text:'Лабораторные №1–4 + практикум: оформить ОТДЕЛЬНЫЙ отчёт (как по комп. графике, со скринами и описаниями) и сдать Зенину.\nЭто допуск к экзамену 23.01. Просто файлы лаб не нужны. Желательно до конца декабря.'},
+  {id:'hw11',subject:'matan',deadline:'',urgent:false,text:'Готовиться к КР по производным (дата плавает, у гр. 125 была 01.12):\n1. Производные высших порядков (формула Лейбница)\n2. Формула Тейлора / Маклорена\n3. Правило Лопиталя\n4. Экстремумы и точки перегиба (монотонность, выпуклость)\n5. Асимптоты графика\nРазрешён лист А4 с формулами и теорией.'},
+  {id:'hw12',subject:'org',deadline:'',urgent:false,text:'КР / тест по ВСЕМУ 2-му разделу учебника — работа неизбежна, дата плавает (тестовая форма у Матыцына часто слетает).\nДоклады — по своему распределению из 16 глав учебника.'}
+ ],
+ subjects:[
+  {id:'it',name:'Информационные технологии',color:META.it.c,
+   auto:'Зачёта нет — экзамен 23.01.2027.\nДопуск к сессии = отчёт по всем лабораторным (№1–4 + практикум).\nОтчёт ОТДЕЛЬНЫЙ от комп. графики: оформляется так же (скрины + описания), но это разные предметы.\nПросто файлы лаб скидывать не надо — нужен именно отчёт, печатный.\nСдать желательно до конца декабря.',
+   teacher:'Зенин Артём Игоревич.\nЛабораторные фактически с 10:00, а не с 9:00 — подтверждено 21.10, 07.11 и 20.11.\nЛабу можно сделать дома и отправить, но отчёт обязателен.\nАудитория 5-233 (иногда 232 — уточняйте).\nНа парах атмосфера расслабленная, но на сессии, по ощущениям группы, спрашивать будет строго.',
+   lessons:'21.11 — третья лабораторная, берутся листы с заданиями у преподавателя.\nФото листов есть по лабам 1, 3 и 4; лист №2 в группе не нашли — ищите.\nВ этом семестре нужно закрыть практикум до лабы №4.\n07.11 — на паре было 7 человек.',
+   exam:'Экзамен 23.01.2027, 9:00–12:15, ауд. 5-414А.\nФормат: тянешь билет и письменно расписываешь вопросы на листке.\nВ открытом доступе только ТЕМЫ, самих вопросов не будет.\nАктуальные вопросы Зенин обещал скинуть после последней лекции.\nФайл «Вопросы к экзамену по ИТ (23.01)» от куратора — в файлах группы.'},
+  {id:'infopravo',name:'Информационное право',color:META.infopravo.c,
+   auto:'Автомат: переписывать контрольные на хорошие оценки до конца семестра — можно даже на самом зачёте.\nАльтернатива: на зачёте ответить на её вопросы по любой теме из КР (учить больше и сложнее, чем переписать КР).\nУ кого 4/5 за работу — свободны от ПЗ; у кого 3 или Н — переписывают/пишут.',
+   teacher:'Яковлева Маргарита Владимировна.\nПосещаемость отмечает только староста.\nО переписывании можно договориться, в том числе после больничного.\nЗа несданное ДЗ другую группу отправила на зачёт — относитесь серьёзно.\nОбещала прислать материалы по интеллектуальной собственности (запрос от 18.11) — ответа пока нет.',
+   lessons:'КР1: Конституция, Доктрина информационной безопасности РФ, ФЗ-149 «Об информации» — новостные агрегаторы, соцсети, операторы и провайдеры хостинга, сроки хранения информации о пользователях.\nКР2: 436-ФЗ («флажки», дети и информация), персональные данные + ЭЦП, государственная и коммерческая тайна, СМИ, статус журналиста, иноагенты.\nКР3: объекты и субъекты авторского права + ПО, коммерциализация, патентное право + топологии интегральных микросхем + ноу-хау, средства индивидуализации юрлиц, личные и имущественные права.\n21.10 дополнительно спрашивала: схема интернета, организатор сети, субъекты информационных правоотношений.',
+   exam:'Зачёт: вопросы по темам трёх контрольных.\nАктуальное ДЗ: судебная практика по «флажкам» И по авторскому праву — оба варианта.\n5 ФЗ к семинару: 436-ФЗ, о персональных данных, об ЭЦП, о коммерческой тайне, о государственной тайне.\nГостайну — учить; ЭЦП — знать виды; персданные — субъекты, оператор, функции, ответственность; коммерческая тайна — режим на информацию и кто устанавливает.'},
+  {id:'cg',name:'Компьютерная графика и моделирование',color:META.cg.c,
+   auto:'Зачёт = успешный бумажный отчёт с 3D-моделями:\n1) стол  2) стул  3) яблоко  4) чашка с блюдцем  5) произвольный объект — у каждого свой, чтобы не повторялся в группе.\nОтчёт в виде курсовой: скриншоты моделей + описание, как делал.\nПрограмма любая удобная: Blender (бесплатный, рекомендован), можно SolidWorks.\nНе берите слишком сложное — берите базу.',
+   teacher:'По расписанию — Бехтин Владимир Анатольевич; фактически курс ведёт Зенин Артём Игоревич.\nВ отчёте писать ФИО: Зенин Артём Игоревич.\nПрактики — сидите и смотрите его презентацию; на лабораторные можно не ходить (он сам это говорит), главное — отчёт.\nРаботы отправлять ТОЛЬКО через Эмира.\nПроверка долгая: у одного студента работа висела больше месяца.\nПример отчёта он «засекретил», но образец от куратора есть в материалах.',
+   lessons:'07.10 — семинар отменён (созвонились).\n14.10 — отпустил домой.\n21.10 — просил принести сделанное на флешке; разрешил показывать с ноутбука.\n11.11 — преподаватель не пришёл, прождали 20 минут.\n18.11 — пара отменена, перенос на следующую среду.\nСвятослав Сергеевич регулярно напоминает: не забивайте на модели, иначе отчёт уйдёт в дефолт.',
+   exam:'Зачёт по итогам отчёта до конца семестра.\nУспешный отчёт и есть зачёт.\nПримеры работ прошлых лет и образец оформления — в материалах и файлах группы.\nНачинайте заранее: пока туда-сюда — уже зима.'},
+  {id:'history',name:'История России',color:META.history.c,
+   auto:'Автомат: 4 оценки за доклады. Иначе — зачёт с блиц-опросом.\nДоклад рассказывать САМОМУ, без текста и без презентаций, 5–10 минут, затем его дополнительные вопросы.\nКто не взял доклад — сдаёт блиц-опрос по всем пройденным темам (рандом).',
+   teacher:'Семинары фактически ведёт Балыш Андрей Николаевич (в расписании ПЗ — Вельможко И.Н., лекции — Комаров А.В.).\nПеребивает рассказчика, спрашивает даты и детали, блиц — по всему материалу подряд.\nТерпеливый, но злить его не стоит; с 17.11 начал отмечать посещаемость.\nЛайфхак группы: доклады подлиннее и задавать ему вопросы самим, чтобы до блица не дошло.\nНа лекциях внимательно: спрашивает то, что говорил на лекциях.',
+   lessons:'01.12 — новые темы: Первые Романовы (церковный раскол; внешняя политика + Сибирь), восстание Степана Разина, Пётр I (внешняя политика).\n29.11 — Лжедмитрий I и Болотников, Лжедмитрий II, Шуйский и Скопин-Шуйский, 1-е и 2-е ополчения, Земские соборы, системы управления.\n23.11 — причины и отмена опричнины, польский опыт, династический кризис как причина Смуты.\nРанее: Владимир I → Мономах, феодальная раздробленность, походы Батыя, Москва (Калита, Донской), Иван Грозный.',
+   exam:'Зачёт: блиц-опрос и вопросы по лекциям.\nЛекции по истории с соседнего потока — в материалах (23.11).\nТексты докладов группы скидывают в файлы чата — читайте, чтобы готовиться к блицу.\nКоличество оценок = количество сданных докладов.'},
+  {id:'matan',name:'Математический анализ',color:META.matan.c,
+   auto:'Автомата НЕТ — все идут на экзамен 19.01.2027.\nКР — это рубежный контроль, возможно, как допуск к экзамену.\nПереписывать КР не разрешает, но по уважительной причине (повестка, справка) может войти в положение и дать написать.',
+   teacher:'Лекции — Васильев Михаил Иванович. Практики — Береснева Евгения Викторовна.\nБереснева устраивает «летучки»: пример, который нужно решить за 5 минут прямо на паре.\nНа КР разрешён лист А4: все формулы, свойства пределов и теория, которую она даёт.\nУчебник — Кудрявцев, три тома, первые главы; темы лекций с учебником совпадают.\nПо теории множеств и кванторам — первая лекция курса матанализа мехмата МГУ, лектор Шапошников (YouTube).\nУчебник в библиотеке оформляют по образцу: 7 корпус, комната 218, 4 этаж.',
+   lessons:'01.12 — начались интегралы.\n02.12 в 11:00 — важнейшее доп. ПЗ: ГУК, зона Б, 4 этаж, берём крутые интегралы.\nКР переносилась несколько раз (17.11 — «через неделю», затем «может, вообще не будет»).\nУ группы 125 КР по производным была 01.12, но у них другой семинарист — у нас может быть в любой момент.',
+   exam:'Экзамен 19.01.2027, 9:00–12:15, Орш. В-201 (Васильев).\nТемы КР: производные высших порядков (Лейбниц), Тейлор/Маклорен, правило Лопиталя, экстремумы и точки перегиба, асимптоты графика.\nЭкзаменационные билеты найдены 05.11 — в файлах группы, не афишировать.\nВсе конспекты по матану (23.11) и лекции соседнего потока — в материалах.\nДЗ: №576, 578, 580, 579, 570, 582, 590, 588, 612, 615, 617.'},
+  {id:'philosophy',name:'Философия',color:META.philosophy.c,
+   auto:'Рейтинг, максимум 160 баллов:\n• две КР по 50 = 100\n• конспекты = 30 (показать можно, только если ходил и меньше 2 пропусков за блок; блоков два — перед каждой КР)\n• ПЗ = 30 (оценка 5 → 30, 4 → 20, 3 → 10; либо зачёт/незачёт: зачёт → 30)\nАвтомат: от 60 → 3, от 110 → 4, от 150 → 5.\nКто не получит оценку за рейтинг — идёт на зачёт 21.12 в 18:15, Орш. В-101.',
+   teacher:'Лекции — Цвык. Практики — Крянев Владимир Юрьевич.\nКрянев: мини-семинары около 40 минут, доклады очень кратко (2–3 минуты), за активность есть толк — берите доклады.\nЦвык: результаты КР прислала 28.11; переписать пропущенную КР по справке/служебной записке можно было 30.11 в 16:30 или 18:15, ауд. 507В.\nВсе работы по философии лежат у Ани — заберите и сохраните до конца семестра.',
+   lessons:'09.11 и 16.11 — мини-семинары в 12:30, ауд. 711 ГУК (А), вместо пары 30.11.\n23.11 — вторая КР (письменные ответы на вопросы) и последнее ПЗ.\nДоклады брали: древний Китай, греческая философия, Кант, средневековая, Декарт (рационализм), Гегель.',
+   exam:'Зачёт 21.12.2026, 18:15, Орш. В-101 — для тех, кто не набрал рейтинг.\nУчебники: Канке (для технических вузов), Спиркин А.Г. «Философия», 2006 — или любой вузовский.\n14 тем докладов от Крянева: онтология, гносеология, аксиология, древнегреческая (Платон, Аристотель), средневековая (номинализм, реализм), восточная (Индия, Китай), Декарт, Кант, Гегель (диалектика), философия воли (Шопенгауэр, Ницше), психоанализ (Фрейд, Юнг), экзистенциализм (Хайдеггер, Сартр), постмодернизм, теории постиндустриального общества.'},
+  {id:'org',name:'Основы российской государственности (ОРГ)',color:META.org.c,
+   auto:'Совет куратора: лучше получить автомат и не переживать из-за этого предмета.\nПлюсики: сочинение «Как я посетил музей Победы» (для тех, кто был на экскурсии), фотоотчёт с театра/экскурсии.\nДоклад: презентация + текстовый документ минимум 2 страницы, Times New Roman 14.\nВремя 5–7 минут; оригинальность текста выше 66%; цитаты — со сносками; не менее 2–3 источников, желательно хотя бы один источник эпохи (документ, письмо, дневник, сводка, воспоминание).\nЗачитывание презентации с листа не засчитывается — надо свободно вести доклад.',
+   teacher:'Лекции — Матыцин Александр Анатольевич. Практики фактически ведёт Матыцын Владимир Александрович (в расписании — Сушков Д.Д.).\nСвободный формат презентаций про родной город, регион или любую достопримечательность; строгих рамок нет, важен качественный материал и хороший дизайн.\nИсточники нужны, чтобы подтверждать факты, которые могут вызвать вопросы.\nЕсли выступают несколько студентов — объём не обязательно увеличивать кратно.\nГибкий: согласовал поход в театр вместо пары. Бывает в командировках, тестовые формы часто слетают — пары могут отменяться.',
+   lessons:'19.11 в 19:00 — спектакль «Пиковая дама», Театриум Терезы Дуровой (м. Добрынинская / Серпуховская), вместо пары, по Пушкинской карте. Группе понравилось.\n30.11 — онлайн-тест отменён: у преподавателя снова слетела тестовая форма, «сегодня отдыхаем».\nДоклады распределены по 16 главам учебника (Средневековая Русь, Иван III, Смута, от царства к империи, просвещённый абсолютизм, революция, послевоенное десятилетие, перестройка и др.).\nДля пропустивших музей — тема «Великая Отечественная война: испытание государства и общества».',
+   exam:'КР / тест по ВСЕМУ 2-му разделу учебника — работа неизбежна, дата плавает.\nВопросы на зачёт — файл в чате от 09.11.\nТемы докладов из учебника: 4.2, 4.4 «Политическая система России», «Новая конституционная архитектура России» и др.\nЧитать стр. 79–111; по отдельным темам — стр. 64 и 94.\nПрезентации группы складывают на Яндекс.Диск через Аню.'},
+  {id:'varkt',name:'ВАРКТ',color:META.varkt.c,
+   auto:'Зачёт для всех.\nДопуск к зачёту = сданные индивидуальные задания по авиационной технике. Без них не допустит.\nНа зачёте: выучить три двигателя и учёных; будет спрашивать конспекты.',
+   teacher:'Игорь Геннадьевич.\nОформление строго ОТ РУКИ: формат А4 — тетрадный или чистый лист.\nЛист должен быть без «огрызков»: если вырываете из тетради — обязательно обрезайте края.\nНенавидит сокращения: аббревиатуру «ВАРКТ» не писать, только полное название предмета. Нужны ваши ФИО, группа и предмет; ФИО преподавателя не нужно.\nЖелательно хорошо знать хотя бы одно из трёх заданий, чтобы ответить.\nЗнать «активную помеху» и дату Засядко.\nСдавать лично Эмиру; он передаёт преподавателю 4 декабря.',
+   lessons:'30.10 — занятия в аудитории 243 (корпус 3); пару перенесли с 9:00, часть группы приехала зря.\nЛабораторные = обычные семинары: может вызвать к доске, контрольных не даёт.\nНа первой паре просит каждого рассказать о себе.\n07.11 — большой конспект по двигателям: 5 частей ТРД (входное устройство, компрессор, камера сгорания, турбина, регулируемое реактивное сопло), топливные баки и выработка, ТС-1, двухконтурный ТРВД (преимущества, создатель Архип Люлька), ракетный двигатель (окислитель, автономность, два насоса, рубашка охлаждения, >2000°, Циолковский К.Э.), удельный импульс, 5 слоёв атмосферы, реголит, закон сохранения импульса, основы аэродинамики (хорда, толщина, обвод, средняя линия, кривизна, угол атаки).\n30.11 — пары не было.',
+   exam:'Дедлайн индивидуальных заданий: 3 декабря (четверг) включительно — передать Эмиру.\nЗачёт: три двигателя + учёные + конспекты.\nВсе лекции ВАРКТ с датами — файл в чате от 23.11.\nПример оформления начала работы — фото от 01.11: шапка, дальше задания и графики/самолёты там, где нужно.'},
+  {id:'vpd',name:'Введение в проф. деятельность',color:META.vpd.c,
+   auto:'Автомат: работать на парах, вовремя сдавать работы и посещать.\n9 декабря — коллоквиум НА ПОЛУЧЕНИЕ АВТОМАТА: показать все задачи с семинаров; будет спрашивать про сами Excel-таблицы.',
+   teacher:'Суркова Анна Анатольевна (в прошлые годы вместо неё приходил Резниченко Вячеслав Иванович — водил в ангар 1 института, рассказывал анекдоты; чем дольше сидишь на зачёте и слушаешь — тем выше оценка).\nСеминары стабильно по средам в 11:30 вместо субботы, 5 корпус, аудитория 301.\nЦенит работу в Excel; чужую таблицу сохранять КОПИЕЙ, чтобы не испортить оригинал.',
+   lessons:'17.11 — контрольная. Темы: формы отчётности (баланс, отчёт о движении денежных средств, отчёт о финансовых результатах); формулы ЧП, рентабельности продаж, НДС в бюджет, страховых взносов; анализ ликвидности (формулы); анализ оборачиваемости и рентабельности (формулы); методы ценообразования (затратный — формулы, рыночный — графики); плюс анализ проектов и аналитика банковской деятельности.\n25.11 — последнее ПЗ.\n04.11 — праздничная среда, пары не было.',
+   exam:'Коллоквиум 09.12, 11:30, ауд. 301 (5 корпус): все задачи с семинаров + вопросы по Excel-таблицам.\nПример таблицы (Google Sheets) — в материалах; обязательно делайте копию.\nТочные зачётные требования уточнить на коллоквиуме.\nПолезные книжки — рекомендации преподавателя, приносила на пару.'},
+  {id:'linal',name:'Линейная алгебра и аналит. геометрия',color:META.linal.c,
+   auto:'Автомата нет — экзамен 15.01.2027.\nСкачков ДЗ строго не контролирует: достаточно, чтобы ответ назвал один из группы, но уметь решать обязательно.\nКР — строго. После КР домашки нет; самостоятельные дают дополнительные баллы к КР.',
+   teacher:'Лекции — Кузнецова Екатерина Львовна, профессор кафедры 916. Практики — Скачков Артём Сергеевич.\nКузнецова отмечает посещаемость сама и периодически просит конспекты у сидящих на задних рядах.\nОптимально: сесть на два ряда ближе либо подходить и отмечаться у неё после пары.\nН в ведомости убирает только преподаватель/деканат — староста не может.\nДобрая к тем, кого часто видит на лекциях, прислушивается к рекомендациям.\nСистемы решать методом Гаусса.',
+   lessons:'09.10 — КР (были параметры); баллы у староста. В следующей КР будет то, что получалось хуже всего.\n15.10 — самостоятельная, чтобы добавить балл к КР; договаривались и о второй.\n22.10 — разбирались с отметками и листом посещаемости.\n11.11 — преподаватель не пришёл, прождали 20 минут; создана отдельная группа для сдачи ДЗ.\n26.11 — определения эллипса; пройдены все 26 тем программы.',
+   exam:'Экзамен 15.01.2027, 9:00–12:15, Орш. В-201 (Кузнецова).\n26 тем: матрицы и операции; определители, миноры и алгебраические дополнения; обратная матрица; ранг; СЛАУ (Гаусс, Жордан–Гаусс, Крамер); однородные и неоднородные системы, ФСР; матричные уравнения; векторная алгебра; скалярное, векторное и смешанное произведения; коллинеарность и компланарность; линейные пространства и подпространства; линейная зависимость; базис и размерность; разложение по базису; матрица перехода; евклидовы пространства; скалярное произведение, норма, угол; прямая на плоскости; взаимное расположение прямых; угол и расстояние от точки до прямой; плоскость в пространстве; прямая в пространстве; взаимное расположение; углы; расстояния; проекции и симметрия.\nМатериалы: все лекции по линалу, 500 задач, лекции Давиденко и Выск, книжка по линалу.'},
+  {id:'matlog',name:'Математическая логика и теория алгоритмов',color:META.matlog.c,
+   auto:'Курсач вместо экзамена: если сдать курсовую пораньше — на лекции можно не ходить, оценка ставится за курсач (вплоть до 5).\nОтказываетесь от курсача — будет сложный экзамен по лекциям.\nОбъём около 30 страниц (28 уже мало), побольше таблиц и рисунков, плюс презентация по теме курсовой.',
+   teacher:'Пятовский Сергей Евгеньевич — «вайбовый», лекции сложные.\nНастоятельно рекомендовал взять в библиотеке МАИ всевозможные учебники по матлогике.\nПрогоняет курсачи через АНТИПЛАГИАТ. Если видит пометку ИИ — отправляет на зачёт и будет гонять по содержанию курсовой.\nСдача через общую почту: присылайте Ане, она отправляет преподавателю. Аккаунт для сдачи курсовых у неё же.',
+   lessons:'ДЗ по ходу семестра: таблица умножения на машине Тьюринга (умножение унарных чисел, всё записывается в ячейки); расчёт KPI (прибыли) на алгоритме Маркова; полином Жегалкина (31.10).\nЛабораторные проходят в 231 и 414 аудиториях 5 корпуса — берите флешки.\nЧасть группы уже сдала курсач; кто-то получил зачёт по курсовой из-за пометки ИИ.',
+   exam:'Зачёт/защита курсача; без курсача — экзамен по лекциям (алгебра логики, машина Тьюринга, алгоритмы Маркова, полином Жегалкина).\nДата сдачи ПЕЧАТНЫХ курсачей не уточнена — вопрос от 25.11 остался без ответа, спросите лично.\nВидео-разбор машины Тьюринга — в материалах.\nМатлогика только в 1 семестре, предметов на её основе дальше не будет.'},
+  {id:'pe',name:'Физкультура',color:META.pe.c,
+   auto:'Зачёт по посещаемости секции или планерной.\nФормат выбираете сами — уточняйте на кафедре 919.',
+   teacher:'Кафедра 919.\nЗанятия: среда 9:00–10:30 и суббота 14:45–16:15.\nСекция или планерная — смотрите сами, что у вас.',
+   lessons:'Регулярные занятия по расписанию: субботы 05.12, 12.12, 19.12 в 14:45; среды 09.12 и 16.12 в 9:00.\nПосещаемость фиксирует кафедра.',
+   exam:'Зачёт: посещаемость и нормативы — точные требования уточнить на кафедре 919.'},
+  {id:'events',name:'Ивенты и мероприятия',color:META.events.c,
+   auto:'Раздел профорга: мероприятия группы.\nУчастие даёт плюсики по ОРГ — музей Победы (сочинение) и театр (фотоотчёт).',
+   teacher:'Новые события профорг добавляет через вкладку «Админ».\nПушкинская карта: билеты на спектакли 600–1500 ₽ в зависимости от места.\nВажно: сайт Театриума часто пишет «не удалось провести оплату» — деньги списываются, а билет приходит на почту. Пробуйте несколько раз, проверяйте почту.',
+   lessons:'Сентябрь — экскурсия в Музей Победы; за неё Матыцын даёт плюсик и сочинение «Как я посетил музей Победы».\n19.11, 19:00 — «Пиковая дама» в Театриуме Терезы Дуровой (м. Добрынинская / Серпуховская), около 1 часа, вместо пары ОРГ — согласовано с преподавателем. От оршанки ехать около 50 минут.\nРассматривали «Ромео и Джульетту» — ближайший показ только 14 февраля, не подошёл.',
+   exam:'Новые мероприятия — здесь и в объявлениях профорга.\nФотоотчёты с мероприятий присылайте старосте или профоргу для плюсиков по ОРГ.'}
+ ],
+ materials:[
+  {id:'ln0',subject:'vpd',category:'Конспект / С пары',caption:'Excel-таблица с семинаров (сохранять КОПИЕЙ!)',url:'https://docs.google.com/spreadsheets/d/1adDOduApsu_d8o8Ba4NN4b_zPc30fynxY9nhC60HYM8/edit?usp=drivesdk',kind:'link'},
+  {id:'ln1',subject:'cg',category:'К сессии / Билеты',caption:'Образец отчёта по комп. графике (Google Drive)',url:'https://drive.google.com/file/d/1rr2kWWDL6JZkq6kb4GuMJkaTD1lt3qaJ/view?usp=sharing',kind:'link'},
+  {id:'ln2',subject:'linal',category:'Домашнее задание',caption:'TG-группа для сдачи ДЗ по линалу',url:'https://t.me/+6nkZK7iJo_plNzIy',kind:'link'},
+  {id:'ln3',subject:'matlog',category:'Конспект / С пары',caption:'Видео: машина Тьюринга, умножение (YouTube)',url:'https://youtu.be/ZOOQzu72jfI',kind:'link'},
+  {id:'ln4',subject:'org',category:'Конспект / С пары',caption:'Смутное время: причины, этапы, последствия (CyberLeninka)',url:'https://cyberleninka.ru/article/n/smutnoe-vremya-v-rossii-prichiny-etapy-posledstviya/viewer',kind:'link'},
+  {id:'ln5',subject:'infopravo',category:'Конспект / С пары',caption:'Доктрина информационной безопасности РФ (МИД)',url:'https://share.google/kRDEJRJ0Klnb47lmp',kind:'link'},
+  {id:'ln6',subject:'history',category:'Конспект / С пары',caption:'Доп. материалы преподавателя истории (Boosty)',url:'https://boosty.to/anb.history/about',kind:'link'},
+  {id:'ln7',subject:'events',category:'Конспект / С пары',caption:'Театриум Терезы Дуровой — «Пиковая дама»',url:'https://teatrium.ru/repertoire/pikovaya-dama/',kind:'link'}
+ ]
 };
 
-const SESSION_DATA = [
-{d:'2026-12-02',s:'matan',n:'Доп. ПЗ, 11:00, ГУК Б-4',st:'today'},
-{d:'2026-12-03',s:'varkt',n:'Крайний срок ДЗ старосте',st:'soon'},
-{d:'2026-12-04',s:'varkt',n:'Староста сдаёт работы Игорю Геннадьевичу',st:'soon'},
-{d:'2026-12-09',s:'vpd',n:'Коллоквиум (автомат за зачёт)',st:'soon'},
-{d:'2026-12-21',s:'philosophy',n:'Зачёт, 18:15, Орш. В-101 (кто без рейтинга)',st:'soon'},
-{d:'2026-12-31',s:'cg',n:'Отчёты по моделям (зачёт)',st:'soon'},
-{d:'2026-12-31',s:'it',n:'Отчёты по лабам (допуск)',st:'soon'},
-{d:'2027-01-15',s:'linal',n:'ЭКЗАМЕН',st:'exam'},
-{d:'2027-01-19',s:'matan',n:'ЭКЗАМЕН',st:'exam'},
-{d:'2027-01-23',s:'it',n:'ЭКЗАМЕН',st:'exam'},
-{d:'',s:'history',n:'Зачёт — дата уточняется',st:'tbd'},
-{d:'',s:'infopravo',n:'Зачёт — дата уточняется',st:'tbd'},
-{d:'',s:'org',n:'Зачёт — тест онлайн',st:'tbd'}
-];
-
 let db={schedule:[],homework:[],subjects:[],materials:[]};
-let ui={tab:'schedule',date:today(),week:0,hq:'',hfilter:'active',hsort:'dl',sq:'',ssort:'name',mq:'',mcat:'all',msubj:'',sel:{schedule:new Set(),homework:new Set()},views:LS.get('views',[]),done:new Set(LS.get('done',[])),order:LS.get('order',[]),pins:{hw:new Set(LS.get('pins_hw',[])),subj:new Set(LS.get('pins_subj',[]))}};
+let ui={tab:'schedule',date:today(),week:0,hq:'',hfilter:'active',hsort:'dl',sq:'',ssort:'name',mq:'',mcat:'all',msubj:'',sel:{schedule:new Set(),homework:new Set()},views:LS.get('views',[]),done:new Set(LS.get('done',[])),order:LS.get('order',[])};
 let pinBuf='', lb={i:0,list:[],scale:1,x:0,y:0}, dragId=null, rtTimer=null;
 
 const nameOf=id=>{const s=db.subjects.find(x=>x.id===id);return s?s.name:(SEED.subjects.find(x=>x.id===id)||{}).name||id};
@@ -627,293 +605,216 @@ const daysLeft=dl=>dl?Math.round((pISO(dl)-pISO(today()))/864e5):null;
 const isHot=h=>{const d=daysLeft(h.deadline);return h.urgent||(d!==null&&d>=0&&d<=3)};
 const isDone=h=>ui.done.has(h.id);
 
-function togglePin(type, id) {
-    if (type === 'hw') {
-        ui.pins.hw.has(id) ? ui.pins.hw.delete(id) : ui.pins.hw.add(id);
-        LS.set('pins_hw', [...ui.pins.hw]);
-    } else if (type === 'subj') {
-        ui.pins.subj.has(id) ? ui.pins.subj.delete(id) : ui.pins.subj.add(id);
-        LS.set('pins_subj', [...ui.pins.subj]);
-    }
-    render();
-}
-
 function toast(msg,kind='',undo){
-const el=document.createElement('div');el.className='toast '+kind;
-el.innerHTML='<span>'+esc(msg)+'</span>';
-if(undo){const b=document.createElement('button');b.textContent='Вернуть';b.onclick=async()=>{await undo();el.remove()};el.appendChild(b)}
-$('#toasts').appendChild(el);
-setTimeout(()=>{el.style.transition='.3s';el.style.opacity='0';el.style.transform='translateY(10px)';setTimeout(()=>el.remove(),320)},undo?6500:2800);
+  const el=document.createElement('div');el.className='toast '+kind;
+  el.innerHTML='<span>'+esc(msg)+'</span>';
+  if(undo){const b=document.createElement('button');b.textContent='Вернуть';b.onclick=async()=>{await undo();el.remove()};el.appendChild(b)}
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.style.transition='.3s';el.style.opacity='0';el.style.transform='translateY(10px)';setTimeout(()=>el.remove(),320)},undo?6500:2800);
 }
 
 function persistLocal(){LS.set('db',db)}
 function setSync(on,txt){$('#dot').className='dot'+(on?' on':'');$('#synctx').textContent=txt}
-
 async function loadAll(silent){
-if(!sb){const s=LS.get('db',null);db=s&&s.subjects&&s.subjects.length?s:JSON.parse(JSON.stringify(SEED));$('#modebar').classList.remove('hide');setSync(false,'локально');render();return}
-try{
-const r=await Promise.all(['schedule','homework','subjects','materials'].map(t=>sb.from(t).select('*')));
-if(r[0].error)throw r[0].error;
-db={schedule:r[0].data||[],homework:r[1].data||[],subjects:r[2].data||[],materials:r[3].data||[]};
-if(!db.schedule.length&&!db.subjects.length){await seed(true);return}
-SEED.subjects.forEach(s=>{if(!db.subjects.find(x=>x.id===s.id))db.subjects.push(s)});
-$('#modebar').classList.add('hide');setSync(true,'Supabase');render();
-}catch(e){const s=LS.get('db',null);db=s&&s.subjects?s:JSON.parse(JSON.stringify(SEED));setSync(false,'ошибка');render();if(!silent)toast('Нет связи с базой: '+e.message,'err')}
+  if(!sb){const s=LS.get('db',null);db=s&&s.subjects&&s.subjects.length?s:JSON.parse(JSON.stringify(SEED));$('#modebar').classList.remove('hide');setSync(false,'локально');render();return}
+  try{
+    const r=await Promise.all(['schedule','homework','subjects','materials'].map(t=>sb.from(t).select('*')));
+    if(r[0].error)throw r[0].error;
+    db={schedule:r[0].data||[],homework:r[1].data||[],subjects:r[2].data||[],materials:r[3].data||[]};
+    if(!db.schedule.length&&!db.subjects.length){await seed(true);return}
+    SEED.subjects.forEach(s=>{if(!db.subjects.find(x=>x.id===s.id))db.subjects.push(s)});
+    $('#modebar').classList.add('hide');setSync(true,'Supabase');render();
+  }catch(e){const s=LS.get('db',null);db=s&&s.subjects?s:JSON.parse(JSON.stringify(SEED));setSync(false,'ошибка');render();if(!silent)toast('Нет связи с базой: '+e.message,'err')}
 }
-
 async function seed(silent){
-if(!sb){toast('Сначала вставьте ключи Supabase в код','err');return}
-try{
-for(const t of ['schedule','homework','subjects','materials']){const{error}=await sb.from(t).upsert(SEED[t]);if(error)throw error}
-if(!silent)toast('Стартовые данные загружены в базу','ok');
-await loadAll(true);
-}catch(e){toast('Ошибка загрузки: '+e.message,'err')}
+  if(!sb){toast('Сначала вставьте ключи Supabase в код','err');return}
+  try{
+    for(const t of ['schedule','homework','subjects','materials']){const{error}=await sb.from(t).upsert(SEED[t]);if(error)throw error}
+    if(!silent)toast('Стартовые данные загружены в базу','ok');
+    await loadAll(true);
+  }catch(e){toast('Ошибка загрузки: '+e.message,'err')}
 }
-
 async function put(table,row){
-const prev=db[table].slice();
-const i=db[table].findIndex(r=>r.id===row.id);
-if(i>=0)db[table][i]=row;else db[table].push(row);
-render();
-if(!sb){persistLocal();return true}
-const{error}=await sb.from(table).upsert(row);
-if(error){db[table]=prev;render();toast('Не сохранено: '+error.message,'err');return false}
-return true;
+  const prev=db[table].slice();
+  const i=db[table].findIndex(r=>r.id===row.id);
+  if(i>=0)db[table][i]=row;else db[table].push(row);
+  render();
+  if(!sb){persistLocal();return true}
+  const{error}=await sb.from(table).upsert(row);
+  if(error){db[table]=prev;render();toast('Не сохранено: '+error.message,'err');return false}
+  return true;
 }
-
 async function del(table,ids){
-const rows=db[table].filter(r=>ids.includes(r.id));if(!rows.length)return;
-const prev=db[table].slice();
-db[table]=db[table].filter(r=>!ids.includes(r.id));
-ids.forEach(id=>ui.sel[table]&&ui.sel[table].delete(id));
-render();
-if(!sb){persistLocal()}else{const{error}=await sb.from(table).delete().in('id',ids);if(error){db[table]=prev;render();toast('Не удалено: '+error.message,'err');return}}
-toast(rows.length>1?('Удалено записей: '+rows.length):'Удалено','',async()=>{
-if(!sb){db[table]=db[table].concat(rows);persistLocal();render();return}
-const{error}=await sb.from(table).upsert(rows);
-if(error){toast('Не восстановлено: '+error.message,'err');return}
-await loadAll(true);toast('Восстановлено','ok');
-});
+  const rows=db[table].filter(r=>ids.includes(r.id));if(!rows.length)return;
+  const prev=db[table].slice();
+  db[table]=db[table].filter(r=>!ids.includes(r.id));
+  ids.forEach(id=>ui.sel[table]&&ui.sel[table].delete(id));
+  render();
+  if(!sb){persistLocal()}else{const{error}=await sb.from(table).delete().in('id',ids);if(error){db[table]=prev;render();toast('Не удалено: '+error.message,'err');return}}
+  toast(rows.length>1?('Удалено записей: '+rows.length):'Удалено','',async()=>{
+    if(!sb){db[table]=db[table].concat(rows);persistLocal();render();return}
+    const{error}=await sb.from(table).upsert(rows);
+    if(error){toast('Не восстановлено: '+error.message,'err');return}
+    await loadAll(true);toast('Восстановлено','ok');
+  });
 }
 
-function render(){renderHero();renderWeek();renderDay();renderSubjects();renderHomework();renderSession();renderMaterials();renderAdmin();renderBadge()}
+function render(){renderHero();renderWeek();renderDay();renderSubjects();renderHomework();renderMaterials();renderAdmin();renderBadge()}
 function renderBadge(){const n=db.homework.filter(h=>isHot(h)&&!isDone(h)&&daysLeft(h.deadline)!==null&&daysLeft(h.deadline)>=0).length;const b=$('#badge');b.textContent=n;b.classList.toggle('hide',!n)}
 
 function renderHero(){
-const d=pISO(today());
-$('#hero-wd').textContent=WDL[d.getDay()];
-$('#hero-date').textContent=d.getDate()+' '+MN[d.getMonth()];
-const rows=db.schedule.filter(r=>r.date===today()).sort((a,b)=>a.time_start.localeCompare(b.time_start));
-$('#m-pairs').textContent=rows.length;
-const now=new Date(), mins=now.getHours()*60+now.getMinutes();
-const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const next=rows.find(r=>toM(r.time_start)>mins);
-const cur=rows.find(r=>toM(r.time_start)<=mins&&toM(r.time_end)>=mins);
-if(cur){$('#m-next').textContent='идёт';$('#m-next-l').textContent=code(sid(cur.subject))+' до '+cur.time_end}
-else if(next){const df=toM(next.time_start)-mins;$('#m-next').textContent=(df>=60?Math.floor(df/60)+'ч ':'')+(df%60)+'м';$('#m-next-l').textContent='до '+code(sid(next.subject))}
-else{$('#m-next').textContent='—';$('#m-next-l').textContent='пар больше нет'}
-const ex=db.schedule.filter(r=>r.type==='Экзамен'&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
-$('#m-sess').textContent=ex?Math.max(0,daysLeft(ex.date)):'—';
+  const d=pISO(today());
+  $('#hero-wd').textContent=WDL[d.getDay()];
+  $('#hero-date').textContent=d.getDate()+' '+MN[d.getMonth()];
+  const rows=db.schedule.filter(r=>r.date===today()).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+  $('#m-pairs').textContent=rows.length;
+  const now=new Date(), mins=now.getHours()*60+now.getMinutes();
+  const toM=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+  const next=rows.find(r=>toM(r.time_start)>mins);
+  const cur=rows.find(r=>toM(r.time_start)<=mins&&toM(r.time_end)>=mins);
+  if(cur){$('#m-next').textContent='идёт';$('#m-next-l').textContent=code(sid(cur.subject))+' до '+cur.time_end}
+  else if(next){const df=toM(next.time_start)-mins;$('#m-next').textContent=(df>=60?Math.floor(df/60)+'ч ':'')+(df%60)+'м';$('#m-next-l').textContent='до '+code(sid(next.subject))}
+  else{$('#m-next').textContent='—';$('#m-next-l').textContent='пар больше нет'}
+  const ex=db.schedule.filter(r=>r.type==='Экзамен'&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  $('#m-sess').textContent=ex?Math.max(0,daysLeft(ex.date)):'—';
 }
-
 function monday(off){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d}
 function renderWeek(){
-const m=monday(ui.week),w=$('#week');w.innerHTML='';
-for(let i=0;i<7;i++){
-const d=new Date(m);d.setDate(m.getDate()+i);const ds=iso(d);
-const n=db.schedule.filter(r=>r.date===ds).length;
-const b=document.createElement('button');
-b.className='day'+(ds===ui.date?' on':'')+(ds===today()?' now':'');
-b.innerHTML='<div class="n">'+WD[d.getDay()]+'</div><div class="d mono">'+d.getDate()+'</div><div class="c">'+(n?n+' пар':'')+'</div>';
-b.onclick=()=>{ui.date=ds;renderWeek();renderDay()};
-w.appendChild(b);
+  const m=monday(ui.week),w=$('#week');w.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date(m);d.setDate(m.getDate()+i);const ds=iso(d);
+    const n=db.schedule.filter(r=>r.date===ds).length;
+    const b=document.createElement('button');
+    b.className='day'+(ds===ui.date?' on':'')+(ds===today()?' now':'');
+    b.innerHTML='<div class="n">'+WD[d.getDay()]+'</div><div class="d mono">'+d.getDate()+'</div><div class="c">'+(n?n+' пар':'')+'</div>';
+    b.onclick=()=>{ui.date=ds;renderWeek();renderDay()};
+    w.appendChild(b);
+  }
 }
-}
-
 function typeCls(t){return t==='Экзамен'?'exam':(t==='Зачёт'?'zach':(t==='Коллоквиум'?'koll':''))}
-
 function renderDay(){
-const hol=ui.date>='2026-12-27'&&ui.date<='2027-01-10';
-$('#holiday').classList.toggle('hide',!hol);
-const d=pISO(ui.date);
-$('#day-title').textContent=WDL[d.getDay()]+' · '+fdate(ui.date);
-const rows=db.schedule.filter(r=>r.date===ui.date).sort((a,b)=>a.time_start.localeCompare(b.time_start));
-const box=$('#day-list');
-if(!rows.length){box.innerHTML=hol?'':'<div class="empty"><b>🛫</b>Пар нет — можно спокойно делать домашку</div>';return}
-box.innerHTML=rows.map((r,i)=>{
-const id=sid(r.subject),c=col(id);
-let attHtml = '';
-if(r.date === today()) {
-attHtml = `<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<button class="btn" style="padding:6px 10px;font-size:11px;font-weight:600;width:auto" onclick="event.stopPropagation();markAttendance('${r.id}', '${esc(r.subject)}')">Я на паре ✋</button>
-<span id="att-${r.id}" style="font-size:11px;color:var(--dim)"></span>
-</div>`;
+  const hol=ui.date>='2026-12-27'&&ui.date<='2027-01-10';
+  $('#holiday').classList.toggle('hide',!hol);
+  const d=pISO(ui.date);
+  $('#day-title').textContent=WDL[d.getDay()]+' · '+fdate(ui.date);
+  const rows=db.schedule.filter(r=>r.date===ui.date).sort((a,b)=>a.time_start.localeCompare(b.time_start));
+  const box=$('#day-list');
+  if(!rows.length){box.innerHTML=hol?'':'<div class="empty"><b>🛫</b>Пар нет — можно спокойно делать домашку</div>';return}
+  box.innerHTML=rows.map((r,i)=>{
+    const id=sid(r.subject),c=col(id);
+    return '<article class="strip rise" style="--sc:'+c+';--i:'+i+'" data-sc="'+r.id+'">'
+      +'<div><div class="t mono">'+esc(r.time_start)+'</div><div class="t2 mono">'+esc(r.time_end)+'</div><div class="code">'+code(id)+'</div></div>'
+      +'<div><span class="badge '+typeCls(r.type)+'">'+esc(r.type)+'</span><h3>'+esc(r.subject)+'</h3>'
+      +'<div class="meta"><span>👤 '+esc(r.teacher||'—')+'</span><span>📍 '+esc(r.room||'—')+'</span></div>'
+      +(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')+'</div></article>';
+  }).join('');
+  $$('#day-list .strip').forEach(el=>el.onclick=()=>openPair(el.dataset.sc));
 }
-return '<article class="strip rise" style="--sc:'+c+';--i:'+i+'" data-sc="'+r.id+'">'
-+'<div><div class="t mono">'+esc(r.time_start)+'</div><div class="t2 mono">'+esc(r.time_end)+'</div><div class="code">'+code(id)+'</div></div>'
-+'<div><span class="badge '+typeCls(r.type)+'">'+esc(r.type)+'</span><h3>'+esc(r.subject)+'</h3>'
-+'<div class="meta"><span>👤 '+esc(r.teacher||'—')+'</span><span>📍 '+esc(r.room||'—')+'</span></div>'
-+(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')
-+ attHtml
-+'</div></article>';
-}).join('');
-$$('#day-list .strip').forEach(el=>el.onclick=()=>openPair(el.dataset.sc));
-rows.forEach(r => { if(r.date === today()) loadAttendance(r.id); });
-}
-
 function renderSubjects(){
-const q=ui.sq.toLowerCase().trim();
-let list=db.subjects.filter(s=>!q||s.name.toLowerCase().includes(q)||(s.auto+s.teacher+s.lessons+s.exam).toLowerCase().includes(q));
-const matN=id=>db.materials.filter(m=>m.subject===id).length;
-const hasExam=id=>db.schedule.some(r=>r.type==='Экзамен'&&sid(r.subject)===id);
-if(ui.ssort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
-if(ui.ssort==='exam')list.sort((a,b)=>(hasExam(b.id)-hasExam(a.id))||a.name.localeCompare(b.name,'ru'));
-if(ui.ssort==='mat')list.sort((a,b)=>matN(b.id)-matN(a.id));
-
-const pinned = list.filter(s => ui.pins.subj.has(s.id));
-const unpinned = list.filter(s => !ui.pins.subj.has(s.id));
-
-const renderSubjCard = (s, i, isPinned) => {
-const ex=db.schedule.filter(r=>r.type==='Экзамен'&&sid(r.subject)===s.id)[0];
-const mt=[matN(s.id)?matN(s.id)+' мат.':'',ex?'экзамен '+fdate(ex.date):''].filter(Boolean).join(' · ');
-return '<button class="subj rise" style="--sc:'+s.color+';--i:'+i+'" data-sub="'+s.id+'">'
-+'<button class="iconbtn" style="position:absolute;right:8px;top:8px;width:28px;height:28px;font-size:14px;z-index:2;padding:0" onclick="event.stopPropagation();togglePin(\'subj\',\''+s.id+'\')">'+(isPinned?'📌':'📍')+'</button>'
-+'<span class="code">'+code(s.id)+'</span><span class="nm">'+esc(s.name)+'<span class="mt">'+esc(mt||'карточка заполнена')+'</span></span><span class="ar">›</span></button>';
-};
-
-$('#subj-pinned-title').style.display = pinned.length ? 'flex' : 'none';
-$('#subj-pinned-list').innerHTML = pinned.map((s,i)=>renderSubjCard(s,i,true)).join('');
-$('#subj-list').innerHTML = unpinned.map((s,i)=>renderSubjCard(s,i,false)).join('') || '<div class="empty"><b>🔍</b>Ничего не найдено</div>';
-$$('#subj-list .subj, #subj-pinned-list .subj').forEach(el=>el.onclick=()=>openSubject(el.dataset.sub));
+  const q=ui.sq.toLowerCase().trim();
+  let list=db.subjects.filter(s=>!q||s.name.toLowerCase().includes(q)||(s.auto+s.teacher+s.lessons+s.exam).toLowerCase().includes(q));
+  const matN=id=>db.materials.filter(m=>m.subject===id).length;
+  const hasExam=id=>db.schedule.some(r=>r.type==='Экзамен'&&sid(r.subject)===id);
+  if(ui.ssort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  if(ui.ssort==='exam')list.sort((a,b)=>(hasExam(b.id)-hasExam(a.id))||a.name.localeCompare(b.name,'ru'));
+  if(ui.ssort==='mat')list.sort((a,b)=>matN(b.id)-matN(a.id));
+  const box=$('#subj-list');
+  if(!list.length){box.innerHTML='<div class="empty"><b>🔍</b>Ничего не найдено</div>';return}
+  box.innerHTML=list.map((s,i)=>{
+    const ex=db.schedule.filter(r=>r.type==='Экзамен'&&sid(r.subject)===s.id)[0];
+    const mt=[matN(s.id)?matN(s.id)+' мат.':'',ex?'экзамен '+fdate(ex.date):''].filter(Boolean).join(' · ');
+    return '<button class="subj rise" style="--sc:'+s.color+';--i:'+i+'" data-sub="'+s.id+'"><span class="code">'+code(s.id)+'</span><span class="nm">'+esc(s.name)+'<span class="mt">'+esc(mt||'карточка заполнена')+'</span></span><span class="ar">›</span></button>';
+  }).join('');
+  $$('#subj-list .subj').forEach(el=>el.onclick=()=>openSubject(el.dataset.sub));
 }
-
 const HF=[['active','Активные'],['hot','🔥 Срочные'],['all','Все'],['over','Просроченные'],['done','✅ Сделанные']];
 function renderHomework(){
-$('#h-chips').innerHTML=HF.map(([k,l])=>'<button class="chip'+(ui.hfilter===k?' on':'')+'" data-hf="'+k+'">'+l+'</button>').join('')+'<button class="chip" id="saveview">＋ Сохранить вид</button>';
-$$('#h-chips [data-hf]').forEach(b=>b.onclick=()=>{ui.hfilter=b.dataset.hf;renderHomework()});
-$('#saveview').onclick=()=>{$('#view-name').value='';openModal('#viewmodal');setTimeout(()=>$('#view-name').focus(),150)};
-$('#h-views').innerHTML=ui.views.map((v,i)=>'<button class="chip" data-v="'+i+'">'+esc(v.name)+'<span class="x" data-vx="'+i+'">✕</span></button>').join('');
-$$('#h-views [data-v]').forEach(b=>b.onclick=e=>{
-if(e.target.dataset.vx!==undefined){ui.views.splice(+e.target.dataset.vx,1);LS.set('views',ui.views);renderHomework();return}
-const v=ui.views[+b.dataset.v];ui.hq=v.q;ui.hfilter=v.f;ui.hsort=v.s;$('#h-q').value=v.q;$('#h-sort').value=v.s;renderHomework();
-});
-
-const q=ui.hq.toLowerCase().trim();
-let list=db.homework.filter(h=>{
-if(q&&!(h.text.toLowerCase().includes(q)||nameOf(h.subject).toLowerCase().includes(q)))return false;
-const d=daysLeft(h.deadline);
-if(ui.hfilter==='hot')return isHot(h)&&!isDone(h);
-if(ui.hfilter==='done')return isDone(h);
-if(ui.hfilter==='over')return d!==null&&d<0&&!isDone(h);
-if(ui.hfilter==='active')return !isDone(h);
-return true;
-});
-if(ui.hsort==='dl')list.sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999'));
-if(ui.hsort==='subj')list.sort((a,b)=>nameOf(a.subject).localeCompare(nameOf(b.subject),'ru'));
-if(ui.hsort==='mine'){const o=ui.order;list.sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)})}
-
-const pinned = list.filter(h => ui.pins.hw.has(h.id));
-const unpinned = list.filter(h => !ui.pins.hw.has(h.id));
-
-const renderHwCard = (h, i, isPinned) => {
-const d=daysLeft(h.deadline),hot=isHot(h)&&!isDone(h),over=d!==null&&d<0;
-const pill=over?'<span class="pill hot">просрочено</span>':d===0?'<span class="pill hot">сегодня</span>':d!==null&&d<=3?'<span class="pill hot">осталось '+d+' дн.</span>':d!==null?'<span class="pill '+(d<=7?'warn':'ok')+'">'+fdate(h.deadline)+'</span>':'<span class="pill">дата не назначена</span>';
-return '<article class="hw rise'+(hot?' hot':'')+(isDone(h)?' done':'')+'" style="--sc:'+col(h.subject)+';--i:'+i+'" data-hw="'+h.id+'">'
-+(hot?'<span class="srochno">СРОЧНО</span>':'')
-+'<button class="iconbtn" style="position:absolute;right:8px;top:8px;width:28px;height:28px;font-size:14px;z-index:2;padding:0" onclick="event.stopPropagation();togglePin(\'hw\',\''+h.id+'\')">'+(isPinned?'📌':'📍')+'</button>'
-+'<h3>'+code(h.subject)+' · '+esc(nameOf(h.subject))+'</h3>'
-+'<p class="pre">'+esc(h.text.length>168?h.text.slice(0,168)+'…':h.text)+'</p>'
-+'<div class="foot">'+pill+(isDone(h)?'<span class="pill ok">сделано</span>':'')+'<span style="margin-left:auto;color:var(--mute)">подробнее ›</span></div></article>';
-};
-
-$('#hw-pinned-title').style.display = pinned.length ? 'flex' : 'none';
-$('#hw-pinned-list').innerHTML = pinned.map((h,i)=>renderHwCard(h,i,true)).join('');
-$('#hw-list').innerHTML = unpinned.map((h,i)=>renderHwCard(h,i,false)).join('') || '<div class="empty"><b>🗂</b>Здесь пусто. Смените фильтр или добавьте задание в админке.</div>';
-$('#hw-unpinned-title').style.display = pinned.length && unpinned.length ? 'flex' : 'none';
-$$('#hw-list .hw, #hw-pinned-list .hw').forEach(el=>el.onclick=()=>openHw(el.dataset.hw));
+  $('#h-chips').innerHTML=HF.map(([k,l])=>'<button class="chip'+(ui.hfilter===k?' on':'')+'" data-hf="'+k+'">'+l+'</button>').join('')+'<button class="chip" id="saveview">＋ Сохранить вид</button>';
+  $$('#h-chips [data-hf]').forEach(b=>b.onclick=()=>{ui.hfilter=b.dataset.hf;renderHomework()});
+  $('#saveview').onclick=()=>{$('#view-name').value='';openModal('#viewmodal');setTimeout(()=>$('#view-name').focus(),150)};
+  $('#h-views').innerHTML=ui.views.map((v,i)=>'<button class="chip" data-v="'+i+'">'+esc(v.name)+'<span class="x" data-vx="'+i+'">✕</span></button>').join('');
+  $$('#h-views [data-v]').forEach(b=>b.onclick=e=>{
+    if(e.target.dataset.vx!==undefined){ui.views.splice(+e.target.dataset.vx,1);LS.set('views',ui.views);renderHomework();return}
+    const v=ui.views[+b.dataset.v];ui.hq=v.q;ui.hfilter=v.f;ui.hsort=v.s;$('#h-q').value=v.q;$('#h-sort').value=v.s;renderHomework();
+  });
+  const q=ui.hq.toLowerCase().trim();
+  let list=db.homework.filter(h=>{
+    if(q&&!(h.text.toLowerCase().includes(q)||nameOf(h.subject).toLowerCase().includes(q)))return false;
+    const d=daysLeft(h.deadline);
+    if(ui.hfilter==='hot')return isHot(h)&&!isDone(h);
+    if(ui.hfilter==='done')return isDone(h);
+    if(ui.hfilter==='over')return d!==null&&d<0&&!isDone(h);
+    if(ui.hfilter==='active')return !isDone(h);
+    return true;
+  });
+  if(ui.hsort==='dl')list.sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999'));
+  if(ui.hsort==='subj')list.sort((a,b)=>nameOf(a.subject).localeCompare(nameOf(b.subject),'ru'));
+  if(ui.hsort==='mine'){const o=ui.order;list.sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)})}
+  const box=$('#hw-list');
+  if(!list.length){box.innerHTML='<div class="empty"><b>🗂</b>Здесь пусто. Смените фильтр или добавьте задание в админке.</div>';return}
+  box.innerHTML=list.map((h,i)=>{
+    const d=daysLeft(h.deadline),hot=isHot(h)&&!isDone(h),over=d!==null&&d<0;
+    const pill=over?'<span class="pill hot">просрочено</span>':d===0?'<span class="pill hot">сегодня</span>':d!==null&&d<=3?'<span class="pill hot">осталось '+d+' дн.</span>':d!==null?'<span class="pill '+(d<=7?'warn':'ok')+'">'+fdate(h.deadline)+'</span>':'<span class="pill">дата не назначена</span>';
+    return '<article class="hw rise'+(hot?' hot':'')+(isDone(h)?' done':'')+'" style="--sc:'+col(h.subject)+';--i:'+i+'" data-hw="'+h.id+'">'
+      +(hot?'<span class="srochno">СРОЧНО</span>':'')
+      +'<h3>'+code(h.subject)+' · '+esc(nameOf(h.subject))+'</h3>'
+      +'<p class="pre">'+esc(h.text.length>168?h.text.slice(0,168)+'…':h.text)+'</p>'
+      +'<div class="foot">'+pill+(isDone(h)?'<span class="pill ok">сделано</span>':'')+'<span style="margin-left:auto;color:var(--mute)">подробнее ›</span></div></article>';
+  }).join('');
+  $$('#hw-list .hw').forEach(el=>el.onclick=()=>openHw(el.dataset.hw));
 }
-
-function renderSession() {
-const box = $('#sess-list');
-const sorted = [...SESSION_DATA].sort((a,b) => (a.d||'9999').localeCompare(b.d||'9999'));
-box.innerHTML = sorted.map((e, i) => {
-const st = e.st;
-const lbl = st==='exam' ? ['ЭКЗАМЕН', 'exam'] : (st==='today' ? ['СЕГОДНЯ', 'zach'] : (st==='soon' ? ['скоро', 'koll'] : ['дата уточняется', '']));
-return `<article class="strip rise" style="--sc:${col(e.s)};--i:${i}">
-<div><div class="t mono">${e.d ? e.d.slice(8,10)+'.'+e.d.slice(5,7) : '—'}</div></div>
-<div><span class="badge ${lbl[1]}">${lbl[0]}</span><h3>${esc(nameOf(e.s))}</h3>
-<div class="meta"><span>${esc(e.n)}</span></div></div>
-</article>`;
-}).join('') || '<div class="empty"><b>🎯</b>Событий сессии пока нет</div>';
-}
-
 const MC=[['all','Все'],['Домашнее задание','ДЗ'],['К сессии / Билеты','К сессии'],['Конспект / С пары','Конспекты']];
 function renderMaterials(){
-const sel=$('#m-subj');const cur=ui.msubj;
-sel.innerHTML='<option value="">Все предметы</option>'+db.subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
-sel.value=cur;
-$('#m-chips').innerHTML=MC.map(([k,l])=>'<button class="chip'+(ui.mcat===k?' on':'')+'" data-mc="'+esc(k)+'">'+l+'</button>').join('');
-$$('#m-chips [data-mc]').forEach(b=>b.onclick=()=>{ui.mcat=b.dataset.mc;renderMaterials()});
-
-const contactsHTML = `
-<details class="block" style="margin-bottom:12px;cursor:pointer" open>
-<summary style="font-weight:700;color:var(--blue2)">📇 Контакты и почты (нажми на строку, чтобы скопировать)</summary>
-<div class="body" style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
-<div class="item" style="cursor:pointer" onclick="navigator.clipboard.writeText('+79889358363'); toast('Телефон старосты скопирован','ok')"><span class="tx">👑 Староста: Заифов Эмир Анзорович<br>+7 988 935-83-63<br>emil.zaifov@gmail.com</span></div>
-<div class="item" style="cursor:pointer" onclick="navigator.clipboard.writeText('MZO-122bv-26@yandex.ru'); toast('Почта группы скопирована','ok')"><span class="tx">📧 Почта группы: MZO-122bv-26@yandex.ru<br><span style="color:var(--mute)">(с неё слать КР)</span></span></div>
-<div class="item" style="cursor:pointer" onclick="navigator.clipboard.writeText('vgsep@yandex.ru'); toast('Почта матлогики скопирована','ok')"><span class="tx">🧮 Матлогика (Пятовский С.Е.): vgsep@yandex.ru</span></div>
-<div class="item"><span class="tx">👨‍🏫 Преподаватели: Кузнецова Е.Л. (каф. 916), Скачков А.С., Васильев М.И., Береснева Е.В., Зенин А.И., Белозор С.С., Яковлева М.В., Цвык И., Крянев В.Ю., Балыш А.Н., Матыцин В.А., Суркова А.А., Игорь Геннадьевич.</span></div>
-</div>
-</details>`;
-$('#mat-contacts').innerHTML = contactsHTML;
-
-const q=ui.mq.toLowerCase().trim();
-const items=db.materials.filter(m=>(ui.mcat==='all'||m.category===ui.mcat)&&(!ui.msubj||m.subject===ui.msubj)&&(!q||(m.caption+' '+nameOf(m.subject)).toLowerCase().includes(q)));
-const links=items.filter(m=>m.kind==='link'),photos=items.filter(m=>m.kind==='photo');
-$('#mat-links').innerHTML=links.length?links.map((l,i)=>'<a class="matlink rise" style="--i:'+i+'" href="'+esc(l.url)+'" target="_blank" rel="noopener"><b>🔗 '+esc(l.caption)+'</b><span>'+esc(nameOf(l.subject))+' · '+esc(l.category)+'</span></a>').join(''):'<div class="empty" style="padding:16px"><b>🔗</b>Ссылок пока нет</div>';
-$('#mat-gal').innerHTML=photos.map((p,i)=>'<figure data-ph="'+i+'"><img src="'+esc(p.url)+'" alt="'+esc(p.caption)+'" loading="lazy"><figcaption>'+esc(p.caption)+'</figcaption></figure>').join('');
-$('#mat-empty').innerHTML=photos.length?'':'<div class="empty" style="padding:18px"><b>🖼</b>Фото ещё не загружены.<br>Админ → форма 4 → выберите 10–30 снимков сразу.</div>';
-$$('#mat-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.ph));
+  const sel=$('#m-subj');const cur=ui.msubj;
+  sel.innerHTML='<option value="">Все предметы</option>'+db.subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
+  sel.value=cur;
+  $('#m-chips').innerHTML=MC.map(([k,l])=>'<button class="chip'+(ui.mcat===k?' on':'')+'" data-mc="'+esc(k)+'">'+l+'</button>').join('');
+  $$('#m-chips [data-mc]').forEach(b=>b.onclick=()=>{ui.mcat=b.dataset.mc;renderMaterials()});
+  const q=ui.mq.toLowerCase().trim();
+  const items=db.materials.filter(m=>(ui.mcat==='all'||m.category===ui.mcat)&&(!ui.msubj||m.subject===ui.msubj)&&(!q||(m.caption+' '+nameOf(m.subject)).toLowerCase().includes(q)));
+  const links=items.filter(m=>m.kind==='link'),photos=items.filter(m=>m.kind==='photo');
+  $('#mat-links').innerHTML=links.length?links.map((l,i)=>'<a class="matlink rise" style="--i:'+i+'" href="'+esc(l.url)+'" target="_blank" rel="noopener"><b>🔗 '+esc(l.caption)+'</b><span>'+esc(nameOf(l.subject))+' · '+esc(l.category)+'</span></a>').join(''):'<div class="empty" style="padding:16px"><b>🔗</b>Ссылок пока нет</div>';
+  $('#mat-gal').innerHTML=photos.map((p,i)=>'<figure data-ph="'+i+'"><img src="'+esc(p.url)+'" alt="'+esc(p.caption)+'" loading="lazy"><figcaption>'+esc(p.caption)+'</figcaption></figure>').join('');
+  $('#mat-empty').innerHTML=photos.length?'':'<div class="empty" style="padding:18px"><b>🖼</b>Фото ещё не загружены.<br>Админ → форма 4 → выберите 10–30 снимков сразу.</div>';
+  $$('#mat-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.ph));
 }
-
 function renderAdmin(){
-$('#admin-stat').innerHTML=
-'<div>Режим: <b>'+(sb?'Supabase — правки видят все 31 студент':'локальный (ключи не вставлены)')+'</b></div>'
-+'<div>Пар: <b>'+db.schedule.length+'</b> · Заданий: <b>'+db.homework.length+'</b> · Предметов: <b>'+db.subjects.length+'</b> · Материалов: <b>'+db.materials.length+'</b></div>';
-const opts=db.subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
-['#hw-subject','#sub-select','#ph-subject'].forEach(k=>{const el=$(k),v=el.value;el.innerHTML=opts;if(v)el.value=v});
-$('#dl-subj').innerHTML=db.subjects.map(s=>'<option value="'+esc(s.name)+'">').join('')+'<option value="Иностранный язык">';
-const sc=[...db.schedule].sort((a,b)=>a.date.localeCompare(b.date)||a.time_start.localeCompare(b.time_start));
-$('#sc-list').innerHTML=sc.map(r=>'<label class="item"><input type="checkbox" data-scs="'+r.id+'"'+(ui.sel.schedule.has(r.id)?' checked':'')+'><span class="tx">'+r.date.slice(5)+' '+r.time_start+' · '+esc(r.subject)+'</span><button data-sce="'+r.id+'">✏️</button><button data-scd="'+r.id+'">🗑</button></label>').join('');
-$('#sc-cnt').textContent='Выбрано '+ui.sel.schedule.size;
-$$('#sc-list [data-scs]').forEach(c=>c.onchange=()=>{c.checked?ui.sel.schedule.add(c.dataset.scs):ui.sel.schedule.delete(c.dataset.scs);$('#sc-cnt').textContent='Выбрано '+ui.sel.schedule.size});
-$$('#sc-list [data-sce]').forEach(b=>b.onclick=e=>{e.preventDefault();editSc(b.dataset.sce)});
-$$('#sc-list [data-scd]').forEach(b=>b.onclick=e=>{e.preventDefault();del('schedule',[b.dataset.scd])});
-let hw=[...db.homework];const o=ui.order;if(o.length)hw.sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
-$('#hw-list-admin').innerHTML=hw.map(h=>'<label class="item drag" draggable="true" data-drag="'+h.id+'"><span style="color:var(--mute)">⠿</span><input type="checkbox" data-hws="'+h.id+'"'+(ui.sel.homework.has(h.id)?' checked':'')+'><span class="tx">'+code(h.subject)+' · '+esc(h.text.slice(0,44))+'</span><button data-hwe="'+h.id+'">✏️</button><button data-hwd="'+h.id+'">🗑</button></label>').join('');
-$('#hw-cnt').textContent='Выбрано '+ui.sel.homework.size+' · тяните ⠿ для порядка';
-$$('#hw-list-admin [data-hws]').forEach(c=>c.onchange=()=>{c.checked?ui.sel.homework.add(c.dataset.hws):ui.sel.homework.delete(c.dataset.hws);$('#hw-cnt').textContent='Выбрано '+ui.sel.homework.size+' · тяните ⠿ для порядка'});
-$$('#hw-list-admin [data-hwe]').forEach(b=>b.onclick=e=>{e.preventDefault();editHw(b.dataset.hwe)});
-$$('#hw-list-admin [data-hwd]').forEach(b=>b.onclick=e=>{e.preventDefault();del('homework',[b.dataset.hwd])});
-bindDrag();
-$('#mat-admin').innerHTML=db.materials.map(m=>'<label class="item"><span class="tx">'+(m.kind==='photo'?'🖼':'')+' '+esc(m.caption)+'</span><button data-md="'+m.id+'">🗑</button></label>').join('');
-$$('#mat-admin [data-md]').forEach(b=>b.onclick=e=>{e.preventDefault();del('materials',[b.dataset.md])});
+  $('#admin-stat').innerHTML=
+    '<div>Режим: <b>'+(sb?'Supabase — правки видят все 31 студент':'локальный (ключи не вставлены)')+'</b></div>'
+    +'<div>Пар: <b>'+db.schedule.length+'</b> · Заданий: <b>'+db.homework.length+'</b> · Предметов: <b>'+db.subjects.length+'</b> · Материалов: <b>'+db.materials.length+'</b></div>';
+  const opts=db.subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('');
+  ['#hw-subject','#sub-select','#ph-subject'].forEach(k=>{const el=$(k),v=el.value;el.innerHTML=opts;if(v)el.value=v});
+  $('#dl-subj').innerHTML=db.subjects.map(s=>'<option value="'+esc(s.name)+'">').join('')+'<option value="Иностранный язык">';
+  const sc=[...db.schedule].sort((a,b)=>a.date.localeCompare(b.date)||a.time_start.localeCompare(b.time_start));
+  $('#sc-list').innerHTML=sc.map(r=>'<label class="item"><input type="checkbox" data-scs="'+r.id+'"'+(ui.sel.schedule.has(r.id)?' checked':'')+'><span class="tx">'+r.date.slice(5)+' '+r.time_start+' · '+esc(r.subject)+'</span><button data-sce="'+r.id+'">✏️</button><button data-scd="'+r.id+'">🗑</button></label>').join('');
+  $('#sc-cnt').textContent='Выбрано '+ui.sel.schedule.size;
+  $$('#sc-list [data-scs]').forEach(c=>c.onchange=()=>{c.checked?ui.sel.schedule.add(c.dataset.scs):ui.sel.schedule.delete(c.dataset.scs);$('#sc-cnt').textContent='Выбрано '+ui.sel.schedule.size});
+  $$('#sc-list [data-sce]').forEach(b=>b.onclick=e=>{e.preventDefault();editSc(b.dataset.sce)});
+  $$('#sc-list [data-scd]').forEach(b=>b.onclick=e=>{e.preventDefault();del('schedule',[b.dataset.scd])});
+  let hw=[...db.homework];const o=ui.order;if(o.length)hw.sort((a,b)=>{const x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
+  $('#hw-list-admin').innerHTML=hw.map(h=>'<label class="item drag" draggable="true" data-drag="'+h.id+'"><span style="color:var(--mute)">⠿</span><input type="checkbox" data-hws="'+h.id+'"'+(ui.sel.homework.has(h.id)?' checked':'')+'><span class="tx">'+code(h.subject)+' · '+esc(h.text.slice(0,44))+'</span><button data-hwe="'+h.id+'">✏️</button><button data-hwd="'+h.id+'">🗑</button></label>').join('');
+  $('#hw-cnt').textContent='Выбрано '+ui.sel.homework.size+' · тяните ⠿ для порядка';
+  $$('#hw-list-admin [data-hws]').forEach(c=>c.onchange=()=>{c.checked?ui.sel.homework.add(c.dataset.hws):ui.sel.homework.delete(c.dataset.hws);$('#hw-cnt').textContent='Выбрано '+ui.sel.homework.size+' · тяните ⠿ для порядка'});
+  $$('#hw-list-admin [data-hwe]').forEach(b=>b.onclick=e=>{e.preventDefault();editHw(b.dataset.hwe)});
+  $$('#hw-list-admin [data-hwd]').forEach(b=>b.onclick=e=>{e.preventDefault();del('homework',[b.dataset.hwd])});
+  bindDrag();
+  $('#mat-admin').innerHTML=db.materials.map(m=>'<label class="item"><span class="tx">'+(m.kind==='photo'?'🖼':'')+' '+esc(m.caption)+'</span><button data-md="'+m.id+'">🗑</button></label>').join('');
+  $$('#mat-admin [data-md]').forEach(b=>b.onclick=e=>{e.preventDefault();del('materials',[b.dataset.md])});
 }
-
 function bindDrag(){
-$$('#hw-list-admin .drag').forEach(el=>{
-el.addEventListener('dragstart',()=>{dragId=el.dataset.drag;el.classList.add('dragging')});
-el.addEventListener('dragend',()=>{el.classList.remove('dragging');$$('.item.over').forEach(x=>x.classList.remove('over'))});
-el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
-el.addEventListener('dragleave',()=>el.classList.remove('over'));
-el.addEventListener('drop',e=>{
-e.preventDefault();el.classList.remove('over');
-const target=el.dataset.drag;if(!dragId||dragId===target)return;
-let ids=$$('#hw-list-admin .drag').map(x=>x.dataset.drag);
-ids.splice(ids.indexOf(dragId),1);ids.splice(ids.indexOf(target),0,dragId);
-ui.order=ids;LS.set('order',ids);dragId=null;renderAdmin();toast('Порядок сохранён (виден вам)','ok');
-});
-});
+  $$('#hw-list-admin .drag').forEach(el=>{
+    el.addEventListener('dragstart',()=>{dragId=el.dataset.drag;el.classList.add('dragging')});
+    el.addEventListener('dragend',()=>{el.classList.remove('dragging');$$('.item.over').forEach(x=>x.classList.remove('over'))});
+    el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+    el.addEventListener('dragleave',()=>el.classList.remove('over'));
+    el.addEventListener('drop',e=>{
+      e.preventDefault();el.classList.remove('over');
+      const target=el.dataset.drag;if(!dragId||dragId===target)return;
+      let ids=$$('#hw-list-admin .drag').map(x=>x.dataset.drag);
+      ids.splice(ids.indexOf(dragId),1);ids.splice(ids.indexOf(target),0,dragId);
+      ui.order=ids;LS.set('order',ids);dragId=null;renderAdmin();toast('Порядок сохранён (виден вам)','ok');
+    });
+  });
 }
 
 function openSheet(title,html){$('#sheet-title').textContent=title;$('#sheet-body').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');tgBack()}
@@ -921,61 +822,48 @@ function closeSheet(){$('#sheet').classList.remove('on');if(!$('#pin').classList
 function openModal(sel){$(sel).classList.add('on');$('#scrim').classList.add('on');tgBack()}
 function closeModal(sel){$(sel).classList.remove('on');if(!$('#sheet').classList.contains('on'))$('#scrim').classList.remove('on');tgBack()}
 function tgBack(){
-if(!tg||!tg.BackButton)return;
-const any=$('#sheet').classList.contains('on')||$('#pin').classList.contains('on')||$('#viewmodal').classList.contains('on')||$('#lb').classList.contains('on')||$('#search').classList.contains('on');
-try{any?tg.BackButton.show():tg.BackButton.hide()}catch(e){}
+  if(!tg||!tg.BackButton)return;
+  const any=$('#sheet').classList.contains('on')||$('#pin').classList.contains('on')||$('#viewmodal').classList.contains('on')||$('#lb').classList.contains('on')||$('#search').classList.contains('on');
+  try{any?tg.BackButton.show():tg.BackButton.hide()}catch(e){}
 }
-
 function blockHTML(icon,title,text,c){return '<div class="block"><h4 style="color:'+c+'">'+icon+' '+title+'</h4><div class="body pre">'+esc(text||'—')+'</div></div>'}
-
 function openPair(id){
-const r=db.schedule.find(x=>x.id===id);if(!r)return;const s=sid(r.subject);
-openSheet(r.subject,'<div class="block"><h4 style="color:'+col(s)+'">🕒 '+esc(r.time_start)+'–'+esc(r.time_end)+' · '+esc(r.type)+'</h4><div class="body">'+fdate(r.date)+' ('+WDL[pISO(r.date).getDay()]+')<br>👤 '+esc(r.teacher||'—')+'<br>📍 '+esc(r.room||'—')+'</div></div>'
-+(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')
-+(s?'<button class="btn" data-go="'+s+'">📚 Открыть карточку предмета</button>':'')
-+(sessionStorage.getItem('mzo.admin')==='1'?'<button class="btn ghost" data-edit="'+r.id+'">✏️ Редактировать пару</button>':''));
-const g=$('#sheet-body [data-go]');if(g)g.onclick=()=>{closeSheet();go('subjects');setTimeout(()=>openSubject(g.dataset.go),120)};
-const ed=$('#sheet-body [data-edit]');if(ed)ed.onclick=()=>{closeSheet();go('admin');editSc(r.id)};
+  const r=db.schedule.find(x=>x.id===id);if(!r)return;const s=sid(r.subject);
+  openSheet(r.subject,'<div class="block"><h4 style="color:'+col(s)+'">🕒 '+esc(r.time_start)+'–'+esc(r.time_end)+' · '+esc(r.type)+'</h4><div class="body">'+fdate(r.date)+' ('+WDL[pISO(r.date).getDay()]+')<br>👤 '+esc(r.teacher||'—')+'<br>📍 '+esc(r.room||'—')+'</div></div>'
+    +(r.note?'<div class="note">⚠️ '+esc(r.note)+'</div>':'')
+    +(s?'<button class="btn" data-go="'+s+'">📚 Открыть карточку предмета</button>':'')
+    +(sessionStorage.getItem('mzo.admin')==='1'?'<button class="btn ghost" data-edit="'+r.id+'">✏️ Редактировать пару</button>':''));
+  const g=$('#sheet-body [data-go]');if(g)g.onclick=()=>{closeSheet();go('subjects');setTimeout(()=>openSubject(g.dataset.go),120)};
+  const ed=$('#sheet-body [data-edit]');if(ed)ed.onclick=()=>{closeSheet();go('admin');editSc(r.id)};
 }
-
 function openHw(id){
-const h=db.homework.find(x=>x.id===id);if(!h)return;const d=daysLeft(h.deadline);
-openSheet(nameOf(h.subject),
-'<div class="block"><h4 style="color:'+col(h.subject)+'">'+code(h.subject)+' · Задание</h4><div class="body pre">'+esc(h.text)+'</div></div>'
-+'<div class="row"><span class="pill '+(isHot(h)?'hot':'ok')+'">'+(h.deadline?'Дедлайн '+fdate(h.deadline)+(d!==null?' · '+(d<0?'просрочено':d+' дн.'):''):'Дата не назначена')+'</span></div>'
-+'<button class="btn '+(isDone(h)?'ghost':'g')+'" id="hw-toggle">'+(isDone(h)?'↩️ Снять отметку':'✅ Отметить выполненным')+'</button>'
-+'<button class="btn ghost" id="hw-go">📚 Карточка предмета</button>'
-+(sessionStorage.getItem('mzo.admin')==='1'?'<button class="btn ghost" id="hw-ed">✏️ Редактировать</button>':''));
-$('#hw-toggle').onclick=()=>{isDone(h)?ui.done.delete(h.id):ui.done.add(h.id);LS.set('done',[...ui.done]);render();openHw(id);toast(isDone(h)?'Отмечено: сделано (видно вам)':'Отметка снята','ok')};
-$('#hw-go').onclick=()=>{closeSheet();go('subjects');setTimeout(()=>openSubject(h.subject),120)};
-const e=$('#hw-ed');if(e)e.onclick=()=>{closeSheet();go('admin');editHw(id)};
+  const h=db.homework.find(x=>x.id===id);if(!h)return;const d=daysLeft(h.deadline);
+  openSheet(nameOf(h.subject),
+    '<div class="block"><h4 style="color:'+col(h.subject)+'">'+code(h.subject)+' · Задание</h4><div class="body pre">'+esc(h.text)+'</div></div>'
+    +'<div class="row"><span class="pill '+(isHot(h)?'hot':'ok')+'">'+(h.deadline?'Дедлайн '+fdate(h.deadline)+(d!==null?' · '+(d<0?'просрочено':d+' дн.'):''):'Дата не назначена')+'</span></div>'
+    +'<button class="btn '+(isDone(h)?'ghost':'g')+'" id="hw-toggle">'+(isDone(h)?'↩️ Снять отметку':'✅ Отметить выполненным')+'</button>'
+    +'<button class="btn ghost" id="hw-go">📚 Карточка предмета</button>'
+    +(sessionStorage.getItem('mzo.admin')==='1'?'<button class="btn ghost" id="hw-ed">✏️ Редактировать</button>':''));
+  $('#hw-toggle').onclick=()=>{isDone(h)?ui.done.delete(h.id):ui.done.add(h.id);LS.set('done',[...ui.done]);render();openHw(id);toast(isDone(h)?'Отмечено: сделано (видно вам)':'Отметка снята','ok')};
+  $('#hw-go').onclick=()=>{closeSheet();go('subjects');setTimeout(()=>openSubject(h.subject),120)};
+  const e=$('#hw-ed');if(e)e.onclick=()=>{closeSheet();go('admin');editHw(id)};
 }
-
 function openSubject(id){
-const s=db.subjects.find(x=>x.id===id);if(!s)return;
-const photos=db.materials.filter(m=>m.subject===id&&m.kind==='photo');
-const links=db.materials.filter(m=>m.subject===id&&m.kind==='link');
-const rel=db.schedule.filter(r=>sid(r.subject)===id&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
-const hw=db.homework.filter(h=>h.subject===id);
-let html=blockHTML('🏆','Автомат и зачёт',s.auto,'var(--green)')
-+blockHTML('👨‍🏫','Слова преподавателя',s.teacher,'var(--blue2)')
-+blockHTML('📝','Что было на паре',s.lessons,'var(--violet)')
-+blockHTML('🎓','К сессии / экзамену',s.exam,'var(--red)');
-if(rel.length)html+='<div class="block"><h4 style="color:var(--cyan)">📅 Ближайшие пары</h4><div class="body">'+rel.map(r=>'• '+fdate(r.date)+' '+r.time_start+' · '+esc(r.type)+' · '+esc(r.room)).join('<br>')+'</div></div>';
-if(hw.length)html+='<div class="block"><h4 style="color:var(--amber)">📝 Задания ('+hw.length+')</h4><div class="body">'+hw.map(h=>'• '+esc(h.text.slice(0,90))+(h.text.length>90?'…':'')).join('<br>')+'</div></div>';
-if(links.length)html+='<div class="block"><h4 style="color:var(--cyan)">🔗 Ссылки</h4><div class="body">'+links.map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">• '+esc(l.caption)+'</a>').join('<br>')+'</div></div>';
-if(photos.length)html+='<div class="block"><h4 style="color:var(--magenta)">📷 Фото ('+photos.length+')</h4><div class="gal" id="sub-gal">'+photos.map((p,i)=>'<figure data-sg="'+i+'"><img src="'+esc(p.url)+'" loading="lazy" alt=""><figcaption>'+esc(p.caption)+'</figcaption></figure>').join('')+'</div></div>';
-
-html += `<div class="form" style="margin-top:12px">
-<h3><i>👤</i> Мои баллы и заметки</h3>
-<div class="lbl">Мои баллы / рейтинг</div>
-<input class="field" value="${esc(LS.get('points_'+id, ''))}" placeholder="Напр. 120/160" onchange="LS.set('points_'+${JSON.stringify(id)}, this.value); toast('Баллы сохранены','ok')">
-<div class="lbl" style="margin-top:8px">Личная заметка</div>
-<textarea class="field" rows="3" placeholder="Моя тема доклада, вариант ДЗ..." onchange="LS.set('notes_'+${JSON.stringify(id)}, this.value); toast('Заметка сохранена','ok')">${esc(LS.get('notes_'+id, ''))}</textarea>
-</div>`;
-
-openSheet(s.name,html);
-$$('#sub-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.sg));
+  const s=db.subjects.find(x=>x.id===id);if(!s)return;
+  const photos=db.materials.filter(m=>m.subject===id&&m.kind==='photo');
+  const links=db.materials.filter(m=>m.subject===id&&m.kind==='link');
+  const rel=db.schedule.filter(r=>sid(r.subject)===id&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
+  const hw=db.homework.filter(h=>h.subject===id);
+  let html=blockHTML('🏆','Автомат и зачёт',s.auto,'var(--green)')
+    +blockHTML('👨‍🏫','Слова преподавателя',s.teacher,'var(--blue2)')
+    +blockHTML('📝','Что было на паре',s.lessons,'var(--violet)')
+    +blockHTML('🎓','К сессии / экзамену',s.exam,'var(--red)');
+  if(rel.length)html+='<div class="block"><h4 style="color:var(--cyan)">📅 Ближайшие пары</h4><div class="body">'+rel.map(r=>'• '+fdate(r.date)+' '+r.time_start+' · '+esc(r.type)+' · '+esc(r.room)).join('<br>')+'</div></div>';
+  if(hw.length)html+='<div class="block"><h4 style="color:var(--amber)">📝 Задания ('+hw.length+')</h4><div class="body">'+hw.map(h=>'• '+esc(h.text.slice(0,90))+(h.text.length>90?'…':'')).join('<br>')+'</div></div>';
+  if(links.length)html+='<div class="block"><h4 style="color:var(--cyan)">🔗 Ссылки</h4><div class="body">'+links.map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">• '+esc(l.caption)+'</a>').join('<br>')+'</div></div>';
+  if(photos.length)html+='<div class="block"><h4 style="color:var(--magenta)">📷 Фото ('+photos.length+')</h4><div class="gal" id="sub-gal">'+photos.map((p,i)=>'<figure data-sg="'+i+'"><img src="'+esc(p.url)+'" loading="lazy" alt=""><figcaption>'+esc(p.caption)+'</figcaption></figure>').join('')+'</div></div>';
+  openSheet(s.name,html);
+  $$('#sub-gal figure').forEach(f=>f.onclick=()=>openLB(photos,+f.dataset.sg));
 }
 
 function openLB(list,i){lb.list=list;lb.i=i;lb.scale=1;lb.x=0;lb.y=0;$('#lb').classList.add('on');paintLB();tgBack()}
@@ -991,127 +879,121 @@ const stage=$('#lb-stage');let ptr=new Map(),p0=0,s0=1;
 stage.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.16:.86)},{passive:false});
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('.nav'))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const a=[...ptr.values()];p0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);s0=lb.scale}try{stage.setPointerCapture(e.pointerId)}catch(_){}});
 stage.addEventListener('pointermove',e=>{
-if(!ptr.has(e.pointerId))return;const prev=ptr.get(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if(ptr.size===1){lb.x+=e.clientX-prev.x;lb.y+=e.clientY-prev.y;applyLB()}
-else if(ptr.size===2&&p0){const a=[...ptr.values()];lb.scale=clamp(s0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/p0,.5,7);applyLB()}
+  if(!ptr.has(e.pointerId))return;const prev=ptr.get(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===1){lb.x+=e.clientX-prev.x;lb.y+=e.clientY-prev.y;applyLB()}
+  else if(ptr.size===2&&p0){const a=[...ptr.values()];lb.scale=clamp(s0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/p0,.5,7);applyLB()}
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>stage.addEventListener(ev,e=>ptr.delete(e.pointerId)));
 
 function compress(file){return new Promise((res,rej)=>{
-const img=new Image(),url=URL.createObjectURL(file);
-img.onload=()=>{const max=1600;let w=img.width,h=img.height;if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
-const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
-cv.toBlob(b=>b?res(b):rej(new Error('canvas')),'image/jpeg',.82)};
-img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Не читается: '+file.name))};img.src=url})}
-
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const max=1600;let w=img.width,h=img.height;if(Math.max(w,h)>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+    cv.toBlob(b=>b?res(b):rej(new Error('canvas')),'image/jpeg',.82)};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Не читается: '+file.name))};img.src=url})}
 async function upload(){
-const files=[...$('#ph-files').files];
-if(!files.length){toast('Выберите фото — можно 10–30 сразу','err');return}
-if(!sb){toast('Нужны ключи Supabase и бакет materials','err');return}
-const subject=$('#ph-subject').value,category=$('#ph-cat').value,cap=$('#ph-cap').value.trim()||'Фото с пары';
-$('#ph-up').disabled=true;
-let ok=0;
-for(let i=0;i<files.length;i++){
-$('#ph-txt').textContent='Сжатие и загрузка '+(i+1)+' / '+files.length+'…';
-try{
-const blob=await compress(files[i]);
-const path=subject+'/'+Date.now()+'_'+i+'.jpg';
-const{error}=await sb.storage.from('materials').upload(path,blob,{contentType:'image/jpeg'});
-if(error)throw error;
-const{data}=sb.storage.from('materials').getPublicUrl(path);
-await put('materials',{id:uid('m'),subject,category,caption:cap+' ('+(i+1)+')',url:data.publicUrl,kind:'photo'});
-ok++;
-}catch(e){$('#ph-txt').textContent='Ошибка на файле '+(i+1)+': '+e.message}
-$('#ph-bar').style.width=Math.round((i+1)/files.length*100)+'%';
-}
-$('#ph-up').disabled=false;$('#ph-files').value='';$('#ph-txt').textContent='Загружено '+ok+' из '+files.length+' фото. Группа увидит их сразу.';
-toast('Загружено фото: '+ok,'ok');await loadAll(true);
+  const files=[...$('#ph-files').files];
+  if(!files.length){toast('Выберите фото — можно 10–30 сразу','err');return}
+  if(!sb){toast('Нужны ключи Supabase и бакет materials','err');return}
+  const subject=$('#ph-subject').value,category=$('#ph-cat').value,cap=$('#ph-cap').value.trim()||'Фото с пары';
+  $('#ph-up').disabled=true;
+  let ok=0;
+  for(let i=0;i<files.length;i++){
+    $('#ph-txt').textContent='Сжатие и загрузка '+(i+1)+' / '+files.length+'…';
+    try{
+      const blob=await compress(files[i]);
+      const path=subject+'/'+Date.now()+'_'+i+'.jpg';
+      const{error}=await sb.storage.from('materials').upload(path,blob,{contentType:'image/jpeg'});
+      if(error)throw error;
+      const{data}=sb.storage.from('materials').getPublicUrl(path);
+      await put('materials',{id:uid('m'),subject,category,caption:cap+' ('+(i+1)+')',url:data.publicUrl,kind:'photo'});
+      ok++;
+    }catch(e){$('#ph-txt').textContent='Ошибка на файле '+(i+1)+': '+e.message}
+    $('#ph-bar').style.width=Math.round((i+1)/files.length*100)+'%';
+  }
+  $('#ph-up').disabled=false;$('#ph-files').value='';$('#ph-txt').textContent='Загружено '+ok+' из '+files.length+' фото. Группа увидит их сразу.';
+  toast('Загружено фото: '+ok,'ok');await loadAll(true);
 }
 
 function editSc(id){const r=db.schedule.find(x=>x.id===id);if(!r)return;$('#sc-id').value=r.id;$('#sc-date').value=r.date;$('#sc-start').value=r.time_start;$('#sc-end').value=r.time_end;$('#sc-type').value=r.type;$('#sc-subject').value=r.subject;$('#sc-teacher').value=r.teacher;$('#sc-room').value=r.room;$('#sc-note').value=r.note||'';$('#sc-date').scrollIntoView({behavior:'smooth',block:'center'})}
 function clearSc(){['#sc-id','#sc-date','#sc-start','#sc-end','#sc-subject','#sc-teacher','#sc-room','#sc-note'].forEach(k=>$(k).value='')}
 async function saveSc(){
-const row={id:$('#sc-id').value||uid('sc'),date:$('#sc-date').value,time_start:$('#sc-start').value,time_end:$('#sc-end').value,type:$('#sc-type').value,subject:$('#sc-subject').value.trim(),teacher:$('#sc-teacher').value.trim(),room:$('#sc-room').value.trim(),note:$('#sc-note').value.trim()};
-if(!row.date||!row.subject){toast('Нужны дата и предмет','err');return}
-if(!row.time_start)row.time_start='09:00';if(!row.time_end)row.time_end='10:30';
-if(await put('schedule',row)){clearSc();toast('Пара сохранена','ok')}
+  const row={id:$('#sc-id').value||uid('sc'),date:$('#sc-date').value,time_start:$('#sc-start').value,time_end:$('#sc-end').value,type:$('#sc-type').value,subject:$('#sc-subject').value.trim(),teacher:$('#sc-teacher').value.trim(),room:$('#sc-room').value.trim(),note:$('#sc-note').value.trim()};
+  if(!row.date||!row.subject){toast('Нужны дата и предмет','err');return}
+  if(!row.time_start)row.time_start='09:00';if(!row.time_end)row.time_end='10:30';
+  if(await put('schedule',row)){clearSc();toast('Пара сохранена','ok')}
 }
-
 function editHw(id){const h=db.homework.find(x=>x.id===id);if(!h)return;$('#hw-id').value=h.id;$('#hw-subject').value=h.subject;$('#hw-text').value=h.text;$('#hw-deadline').value=h.deadline||'';$('#hw-urgent').checked=!!h.urgent;$('#hw-text').scrollIntoView({behavior:'smooth',block:'center'})}
 function clearHw(){['#hw-id','#hw-text','#hw-deadline'].forEach(k=>$(k).value='');$('#hw-urgent').checked=false}
 async function saveHw(){
-const row={id:$('#hw-id').value||uid('hw'),subject:$('#hw-subject').value,text:$('#hw-text').value.trim(),deadline:$('#hw-deadline').value,urgent:$('#hw-urgent').checked};
-if(!row.text){toast('Введите текст задания','err');return}
-if(await put('homework',row)){clearHw();toast('Задание сохранено','ok')}
+  const row={id:$('#hw-id').value||uid('hw'),subject:$('#hw-subject').value,text:$('#hw-text').value.trim(),deadline:$('#hw-deadline').value,urgent:$('#hw-urgent').checked};
+  if(!row.text){toast('Введите текст задания','err');return}
+  if(await put('homework',row)){clearHw();toast('Задание сохранено','ok')}
 }
-
 function loadSubForm(){const s=db.subjects.find(x=>x.id===$('#sub-select').value);if(!s)return;$('#sub-auto').value=s.auto||'';$('#sub-teacher').value=s.teacher||'';$('#sub-lessons').value=s.lessons||'';$('#sub-exam').value=s.exam||''}
 async function saveSub(){
-const s=db.subjects.find(x=>x.id===$('#sub-select').value);if(!s)return;
-const row={id:s.id,name:s.name,color:s.color,auto:$('#sub-auto').value,teacher:$('#sub-teacher').value,lessons:$('#sub-lessons').value,exam:$('#sub-exam').value};
-if(await put('subjects',row))toast('Карточка предмета обновлена','ok');
+  const s=db.subjects.find(x=>x.id===$('#sub-select').value);if(!s)return;
+  const row={id:s.id,name:s.name,color:s.color,auto:$('#sub-auto').value,teacher:$('#sub-teacher').value,lessons:$('#sub-lessons').value,exam:$('#sub-exam').value};
+  if(await put('subjects',row))toast('Карточка предмета обновлена','ok');
 }
-
 async function addLink(){
-const c=$('#ln-cap').value.trim(),u=$('#ln-url').value.trim();
-if(!c||!u){toast('Нужны название и ссылка','err');return}
-if(await put('materials',{id:uid('ln'),subject:$('#ph-subject').value,category:$('#ph-cat').value,caption:c,url:u,kind:'link'})){$('#ln-cap').value='';$('#ln-url').value='';toast('Ссылка добавлена','ok')}
+  const c=$('#ln-cap').value.trim(),u=$('#ln-url').value.trim();
+  if(!c||!u){toast('Нужны название и ссылка','err');return}
+  if(await put('materials',{id:uid('ln'),subject:$('#ph-subject').value,category:$('#ph-cat').value,caption:c,url:u,kind:'link'})){$('#ln-cap').value='';$('#ln-url').value='';toast('Ссылка добавлена','ok')}
 }
 
 function buildKeys(){
-const k=$('#keys');k.innerHTML='';
-['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(v=>{
-const b=document.createElement('button');b.textContent=v;
-b.onclick=()=>{
-if(v==='⌫')pinBuf=pinBuf.slice(0,-1);
-else if(v==='✓')checkPin();
-else if(pinBuf.length<ADMIN_PIN.length)pinBuf+=v;
-paintPin();
-if(pinBuf.length===ADMIN_PIN.length)setTimeout(checkPin,140);
-};k.appendChild(b);
-});
+  const k=$('#keys');k.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(v=>{
+    const b=document.createElement('button');b.textContent=v;
+    b.onclick=()=>{
+      if(v==='⌫')pinBuf=pinBuf.slice(0,-1);
+      else if(v==='✓')checkPin();
+      else if(pinBuf.length<ADMIN_PIN.length)pinBuf+=v;
+      paintPin();
+      if(pinBuf.length===ADMIN_PIN.length)setTimeout(checkPin,140);
+    };k.appendChild(b);
+  });
 }
 function paintPin(){$$('#pin-dots i').forEach((d,i)=>d.classList.toggle('f',i<pinBuf.length))}
 function checkPin(){
-if(pinBuf===ADMIN_PIN){sessionStorage.setItem('mzo.admin','1');pinBuf='';paintPin();closeModal('#pin');go('admin');toast('Доступ открыт','ok')}
-else{$('#pin-dots').classList.add('err');setTimeout(()=>{$('#pin-dots').classList.remove('err');pinBuf='';paintPin()},380)}
+  if(pinBuf===ADMIN_PIN){sessionStorage.setItem('mzo.admin','1');pinBuf='';paintPin();closeModal('#pin');go('admin');toast('Доступ открыт','ok')}
+  else{$('#pin-dots').classList.add('err');setTimeout(()=>{$('#pin-dots').classList.remove('err');pinBuf='';paintPin()},380)}
 }
 function openAdmin(){if(sessionStorage.getItem('mzo.admin')==='1'){go('admin')}else{pinBuf='';paintPin();openModal('#pin')}}
 
 function hi(t,q){const s=esc(t);if(!q)return s;const i=t.toLowerCase().indexOf(q);return i<0?s:esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
-
 function globalSearch(){
-const q=$('#g-q').value.toLowerCase().trim(),box=$('#g-res');
-if(q.length<2){box.innerHTML='<div class="empty"><b>🔎</b>Введите минимум 2 символа.<br>Ищем по предметам, заданиям, расписанию и материалам.</div>';return}
-const out=[];
-db.subjects.forEach(s=>{const blob=(s.name+' '+s.auto+' '+s.teacher+' '+s.lessons+' '+s.exam);const i=blob.toLowerCase().indexOf(q);
-if(i>=0)out.push({k:'Предмет',c:s.color,t:s.name,s:blob.slice(Math.max(0,i-30),i+90),go:()=>{closeSearch();go('subjects');setTimeout(()=>openSubject(s.id),120)}})});
-db.homework.forEach(h=>{const i=h.text.toLowerCase().indexOf(q);if(i>=0||nameOf(h.subject).toLowerCase().includes(q))out.push({k:'Задание',c:col(h.subject),t:nameOf(h.subject),s:h.text.slice(Math.max(0,i-20),i+100),go:()=>{closeSearch();go('homework');setTimeout(()=>openHw(h.id),120)}})});
-db.schedule.forEach(r=>{const blob=r.subject+' '+r.teacher+' '+r.room+' '+(r.note||'');const i=blob.toLowerCase().indexOf(q);if(i>=0)out.push({k:'Расписание · '+fdate(r.date),c:col(sid(r.subject)),t:r.subject,s:r.time_start+' · '+r.teacher+' · '+r.room,go:()=>{closeSearch();ui.date=r.date;ui.week=Math.round((pISO(r.date)-monday(0))/6048e5);go('schedule');renderWeek();renderDay()}})});
-db.materials.forEach(m=>{const i=m.caption.toLowerCase().indexOf(q);if(i>=0)out.push({k:'Материал',c:'var(--cyan)',t:m.caption,s:nameOf(m.subject)+' · '+m.category,go:()=>{closeSearch();go('materials')}})});
-box.innerHTML=out.length?out.slice(0,40).map((r,i)=>'<button class="sr" data-r="'+i+'" style="--sc:'+r.c+'"><div class="k">'+esc(r.k)+'</div><div class="t">'+hi(r.t,q)+'</div><div class="s">'+hi(r.s,q)+'</div></button>').join(''):'<div class="empty"><b>🤷</b>Ничего не нашлось по запросу «'+esc(q)+'»</div>';
-$$('#g-res .sr').forEach(b=>b.onclick=()=>out[+b.dataset.r].go());
+  const q=$('#g-q').value.toLowerCase().trim(),box=$('#g-res');
+  if(q.length<2){box.innerHTML='<div class="empty"><b>🔎</b>Введите минимум 2 символа.<br>Ищем по предметам, заданиям, расписанию и материалам.</div>';return}
+  const out=[];
+  db.subjects.forEach(s=>{const blob=(s.name+' '+s.auto+' '+s.teacher+' '+s.lessons+' '+s.exam);const i=blob.toLowerCase().indexOf(q);
+    if(i>=0)out.push({k:'Предмет',c:s.color,t:s.name,s:blob.slice(Math.max(0,i-30),i+90),go:()=>{closeSearch();go('subjects');setTimeout(()=>openSubject(s.id),120)}})});
+  db.homework.forEach(h=>{const i=h.text.toLowerCase().indexOf(q);if(i>=0||nameOf(h.subject).toLowerCase().includes(q))out.push({k:'Задание',c:col(h.subject),t:nameOf(h.subject),s:h.text.slice(Math.max(0,i-20),i+100),go:()=>{closeSearch();go('homework');setTimeout(()=>openHw(h.id),120)}})});
+  db.schedule.forEach(r=>{const blob=r.subject+' '+r.teacher+' '+r.room+' '+(r.note||'');const i=blob.toLowerCase().indexOf(q);if(i>=0)out.push({k:'Расписание · '+fdate(r.date),c:col(sid(r.subject)),t:r.subject,s:r.time_start+' · '+r.teacher+' · '+r.room,go:()=>{closeSearch();ui.date=r.date;ui.week=Math.round((pISO(r.date)-monday(0))/6048e5);go('schedule');renderWeek();renderDay()}})});
+  db.materials.forEach(m=>{const i=m.caption.toLowerCase().indexOf(q);if(i>=0)out.push({k:'Материал',c:'var(--cyan)',t:m.caption,s:nameOf(m.subject)+' · '+m.category,go:()=>{closeSearch();go('materials')}})});
+  box.innerHTML=out.length?out.slice(0,40).map((r,i)=>'<button class="sr" data-r="'+i+'" style="--sc:'+r.c+'"><div class="k">'+esc(r.k)+'</div><div class="t">'+hi(r.t,q)+'</div><div class="s">'+hi(r.s,q)+'</div></button>').join(''):'<div class="empty"><b>🤷</b>Ничего не нашлось по запросу «'+esc(q)+'»</div>';
+  $$('#g-res .sr').forEach(b=>b.onclick=()=>out[+b.dataset.r].go());
 }
 function openSearch(){$('#search').classList.add('on');$('#g-q').value='';globalSearch();setTimeout(()=>$('#g-q').focus(),80);tgBack()}
 function closeSearch(){$('#search').classList.remove('on');tgBack()}
 
 function go(t){
-ui.tab=t;
-$$('.tab').forEach(s=>s.classList.remove('on'));$('#tab-'+t).classList.add('on');
-$$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.t===t));
-window.scrollTo({top:0,behavior:'smooth'});
-if(t==='admin'){renderAdmin();if(!$('#sub-auto').value)loadSubForm()}
+  ui.tab=t;
+  $$('.tab').forEach(s=>s.classList.remove('on'));$('#tab-'+t).classList.add('on');
+  $$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.t===t));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(t==='admin'){renderAdmin();if(!$('#sub-auto').value)loadSubForm()}
 }
 $$('.nav').forEach(n=>n.onclick=()=>n.dataset.t==='admin'?openAdmin():go(n.dataset.t));
 
 $('#btn-theme').onclick=()=>{
-const light=document.documentElement.classList.toggle('light');
-document.documentElement.classList.toggle('dark',!light);
-$('#btn-theme').textContent=light?'🌙':'☀️';LS.set('theme',light?'light':'dark');
-if(tg&&tg.setHeaderColor)try{tg.setHeaderColor(light?'#eef2f9':'#050a14')}catch(e){}
+  const light=document.documentElement.classList.toggle('light');
+  document.documentElement.classList.toggle('dark',!light);
+  $('#btn-theme').textContent=light?'🌙':'☀️';LS.set('theme',light?'light':'dark');
+  if(tg&&tg.setHeaderColor)try{tg.setHeaderColor(light?'#eef2f9':'#050a14')}catch(e){}
 };
 if(LS.get('theme','dark')==='light'){document.documentElement.classList.add('light');document.documentElement.classList.remove('dark');$('#btn-theme').textContent='🌙'}
-
 $('#btn-search').onclick=openSearch;$('#g-x').onclick=closeSearch;$('#g-q').oninput=globalSearch;
 $('#w-prev').onclick=()=>{ui.week--;renderWeek()};
 $('#w-next').onclick=()=>{ui.week++;renderWeek()};
@@ -1138,74 +1020,11 @@ $('#sc-del').onclick=()=>{const ids=[...ui.sel.schedule];if(!ids.length){toast('
 $('#hw-del').onclick=()=>{const ids=[...ui.sel.homework];if(!ids.length){toast('Нечего удалять','err');return}del('homework',ids)};
 $('#view-save').onclick=()=>{const n=$('#view-name').value.trim();if(!n){toast('Введите название','err');return}ui.views.push({name:n,q:ui.hq,f:ui.hfilter,s:ui.hsort});LS.set('views',ui.views);closeModal('#viewmodal');renderHomework();toast('Вид сохранён','ok')};
 $('#view-cancel').onclick=()=>closeModal('#viewmodal');
-
 document.addEventListener('keydown',e=>{
-if(e.key==='Escape'){if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal')}}
-if($('#lb').classList.contains('on')){if(e.key==='ArrowRight')$('#lb-next').click();if(e.key==='ArrowLeft')$('#lb-prev').click()}
+  if(e.key==='Escape'){if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal')}}
+  if($('#lb').classList.contains('on')){if(e.key==='ArrowRight')$('#lb-next').click();if(e.key==='ArrowLeft')$('#lb-prev').click()}
 });
 if(tg&&tg.BackButton)try{tg.BackButton.onClick(()=>{if($('#lb').classList.contains('on'))closeLB();else if($('#search').classList.contains('on'))closeSearch();else{closeSheet();closeModal('#pin');closeModal('#viewmodal')}})}catch(e){}
-
-// ==========================================================
-// ФУНКЦИИ ПЕРЕКЛИЧКИ
-// ==========================================================
-function getStudentName() {
-    let name = LS.get('student_name', tg?.initDataUnsafe?.user?.first_name || '');
-    if (!name) {
-        name = prompt('Введите ваше Имя и Фамилию для переклички:');
-        if (name) LS.set('student_name', name.trim());
-    }
-    return name ? name.trim() : null;
-}
-
-async function markAttendance(scId, subject) {
-    const name = getStudentName();
-    if (!name) return;
-    
-    if (sb) {
-        const { error } = await sb.from('attendance').insert({ day: today(), subject: subject, student: name });
-        if (error) {
-            saveAttLocal(scId, name);
-        } else {
-            toast('Отметка сохранена в облаке', 'ok');
-        }
-    } else {
-        saveAttLocal(scId, name);
-    }
-    loadAttendance(scId);
-}
-
-function saveAttLocal(scId, name) {
-    let att = LS.get('att_' + scId, []);
-    if (!att.includes(name)) {
-        att.push(name);
-        LS.set('att_' + scId, att);
-        toast('Отметка сохранена локально', 'ok');
-    } else {
-        toast('Вы уже отмечены', 'ok');
-    }
-}
-
-async function loadAttendance(scId) {
-    let attendees = [];
-    const currentSubject = db.schedule.find(x => x.id === scId)?.subject || '';
-    
-    if (sb) {
-        const { data, error } = await sb.from('attendance').select('student').eq('day', today()).eq('subject', currentSubject);
-        if (!error && data) {
-            attendees = [...new Set(data.map(d => d.student))];
-        } else {
-            attendees = LS.get('att_' + scId, []);
-        }
-    } else {
-        attendees = LS.get('att_' + scId, []);
-    }
-    
-    const el = document.getElementById('att-' + scId);
-    if (el && attendees.length > 0) {
-        el.textContent = `✋ ${attendees.length}: ${attendees.join(', ')}`;
-    }
-}
-// ==========================================================
 
 buildKeys();
 loadAll();
