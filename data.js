@@ -168,12 +168,15 @@ export class FlightStore {
     this.save(this.prefix+'pending',this.queue);
     this.version='';
   }
-  clear(){
+  endSession({keepDrafts=false}={}){
     this.generation++;
     if(read(this.slot)?.token===this.session?.token)remove(this.slot);
-    if(this.prefix)for(const k of ['snapshot','pending','conflicts','notices'])remove(this.prefix+k);
+    const keys=keepDrafts?['snapshot','notices']:['snapshot','pending','conflicts','notices'];
+    if(this.prefix)for(const k of keys)remove(this.prefix+k);
     this.session=null;this.base={};this.queue={};this.conflicts=[];
   }
+  clear(){this.endSession()}
+  expire(){this.endSession({keepDrafts:true})}
 }
 function structuredCopy(value){return value==null?value:JSON.parse(JSON.stringify(value))}
 export function legacyProfile(){

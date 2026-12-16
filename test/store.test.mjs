@@ -68,3 +68,13 @@ test('cache reads and API responses cannot cross sessions',async()=>{
   const s=create();storage.set(s.slot,JSON.stringify({...session,token:'new'}));
   await assert.rejects(s.snapshot(),{code:'STALE'});
 });
+test('expired session discards the snapshot, retaining only account-bound unsent edits',async()=>{
+  const s=create();await s.snapshot();
+  s.set('notes_x','from train');const prefix=s.prefix;
+  s.expire();
+  assert.equal(create().session,null);
+  assert.ok(!storage.has(prefix+'snapshot'));
+  assert.ok(storage.has(prefix+'pending'));
+  storage.set(s.slot,JSON.stringify({...session,token:'renewed'}));
+  assert.equal(create().get('notes_x'),'from train');
+});

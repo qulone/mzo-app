@@ -975,3 +975,12 @@ a.export-btn{text-decoration:none}
  .flight{translate:none!important;rotate:none!important}
 }
 
+@media(max-width:370px){
+  #view-materials>.row,#view-subjects>.row{grid-template-columns:minmax(0,1fr)}
+}
+.gate.loading .gate-visual::before{
+  inset:20px 10%;border-radius:24px;
+  background:linear-gradient(110deg,var(--soft) 35%,var(--rim) 48%,var(--soft) 65%);
+  background-size:250% 100%;animation:waiting 1.4s linear infinite
+}
+@keyframes waiting{to{background-position:-190% 0}}

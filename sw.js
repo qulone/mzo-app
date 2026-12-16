@@ -1,6 +1,6 @@
 // Static shell only. Never intercept RPCs, Telegram, private media or other GitHub Pages apps.
 const prefix='mzo-flight-shell-';
-const cacheName=prefix+'20261216.1';
+const cacheName=prefix+'20261216.2';
 const root=new URL(self.registration.scope);
 const assets=['index.html','app.css','app.js','data.js','config.js'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>{

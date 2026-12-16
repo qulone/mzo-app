@@ -242,7 +242,7 @@ function compareChanges(){
 }
 function showError(e){
   if(e.code==='LOGIN_REQUIRED'||e.code==='STALE'){
-    if(e.code==='LOGIN_REQUIRED')LS.clear();
+    if(e.code==='LOGIN_REQUIRED')LS.expire();
     document.body.classList.add('locked');location.reload();return;
   }
   if(e.code==='NETWORK'){online=false;syncBanner()}
@@ -512,6 +512,7 @@ function openAttModal(pairId){
 }
 function renderAttList(){
   const rows=attFor(attPairId);
+  if(pairById(attPairId)?.date!==loadedDay){$('#attList').textContent=online?'Загружаем список…':'Проверь соединение';return}
   $('#attList').innerHTML=rows.length?rows.map(a=>'<div class="histitem"><span style="flex:1;overflow-wrap:anywhere">'+esc(a.student)+'</span>'+
     '<span class="when">'+esc(a.time)+'</span>'+deleteButton(a)+'</div>').join(''):'<div class="empty">Пока нет отметок</div>';
 }
@@ -585,7 +586,7 @@ function actionName(r){
 }
 function renderLogItems(){
   if(!canManage()||!$('#logItems'))return;
-  if(loadedDay!==logFilter.day){$('#logItems').innerHTML='<div class="empty">Загружаем журнал…</div>';return}
+  if(loadedDay!==logFilter.day){$('#logItems').textContent=online?'Загружаем журнал…':'Журнал доступен при подключении';return}
   const list=logFilter.mode==='list',rows=filteredEntries();
   $$('.segments button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?list:!list)));
   const n=rows.length,people=new Set(rows.map(r=>r.member_id)).size;
@@ -648,19 +649,19 @@ function offsetLogDay(n){
 /* ═════ рендер ═════ */
 function refresh(){renderChrome();renderView(state.tab)}
 function renderChrome(){
-  var n=db.homework.filter(function(h){var d=daysLeft(h.deadline);return isHot(h)&&!isDone(h)&&d!==null&&d>=0}).length;
+  var n=db.homework.filter(h=>isHot(h)&&!isDone(h)).length;
   ['#badge','#badgeDesk'].forEach(function(k){var b=$(k);if(b){b.textContent=n;b.classList.toggle('hide',!n)}});
   updateChrome();
   var rb=$('#roleBadge');if(rb){rb.textContent=state.role==='admin'?'Администратор':state.role==='starosta'?'Староста':'Гость';rb.className='pill '+(state.role==='student'?'':'info')}
   var d=$('#densityBtn');if(d){d.innerHTML=ic(state.density==='compact'?'rowsTight':'rows',17);d.setAttribute('data-painted','1')}
-  renderAlerts();
+  if(state.tab==='schedule')renderAlerts();
 }
 function renderView(tab){
   if(tab==='schedule')renderSchedule();
   else if(tab==='subjects')renderSubjects();
   else if(tab==='tasks')renderTasks();
   else if(tab==='session')renderSession();
-  else if(tab==='materials'){renderMaterials();observePhotos()}
+  else if(tab==='materials')renderMaterials();
   else if(tab==='profile')renderProfile();
   else if(tab==='admin')renderAdmin();
   paintIcons();
@@ -1273,7 +1274,7 @@ function syncScrim(){
 }
 function openSheet(title,html){$('#sheetTitle').textContent=title;$('#sheetBody').innerHTML=html;$('#sheetBody').scrollTop=0;$('#sheet').classList.add('on');syncScrim();paintIcons($('#sheetBody'))}
 function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBody').replaceChildren();syncScrim()}
-function openModal(s){if(s==='#mEdit')editing=false;$(s).classList.add('on');const mb=$('.mb',$(s));if(mb)mb.scrollTop=0;syncScrim()}
+function openModal(s){if(s==='#mEdit'){editing=false;$('#editSaveBtn').disabled=false;}$(s).classList.add('on');const mb=$('.mb',$(s));if(mb)mb.scrollTop=0;syncScrim()}
 function closeModal(s){$(s).classList.remove('on');syncScrim()}
 function tgBack(){
 
@@ -1432,7 +1433,7 @@ function go(tab){
   $$('.tabbtn').forEach(function(n){n.classList.toggle('on',n.getAttribute('data-tab')===tab)});
   $$('.snav[data-tab]').forEach(function(n){n.classList.toggle('on',n.getAttribute('data-tab')===tab)});
   window.scrollTo({top:0,behavior:'instant'});
-  renderChrome();renderView(tab);paintIcons();
+  renderChrome();renderView(tab);
 }
 function togglePin(kind,id){
   var set=kind==='task'?state.pinsTask:state.pinsSubject,key=kind==='task'?'pins_hw':'pins_subj';
@@ -1717,7 +1718,7 @@ function mountTelegram(){
     if(tg.onEvent){
       ['viewportChanged','safeAreaChanged','contentSafeAreaChanged','fullscreenChanged'].forEach(n=>tg.onEvent(n,setViewport));
       tg.onEvent('themeChanged',initialTheme);
-      tg.onEvent('activated',tick);
+      tg.onEvent('activated',()=>{tick();synchronize()});
     }
   }
   setViewport();
@@ -1776,7 +1777,7 @@ function init(){
   $('#retry').onclick=()=>synchronize(true);
   form.onsubmit=async e=>{
     e.preventDefault();
-    if(telegramLaunch&&!inTg){message.textContent='Не удалось открыть Telegram. Перезапусти приложение через бота.';return}
+    if(telegramLaunch&&!inTg){message.textContent='Данные Telegram недоступны. Открой Mini App заново через бота.';return}
     if(!inTg&&!fv('entryCode').trim()){message.textContent='Вставь код приглашения или код с другого устройства.';return}
     $('#enter').disabled=true;message.textContent='Проверяем доступ…';
     try{
