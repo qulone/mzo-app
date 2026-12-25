@@ -2,7 +2,7 @@ import {endpoint, publishableKey, cacheTTL} from './config.js';
 
 const messages = {
   LOGIN_REQUIRED: 'Войди заново. Сессия истекла или доступ отозван.',
-  INVALID_CODE: 'Код не подошёл, уже использован или истёк. Для привязанного профиля открой Telegram.',
+  INVALID_CODE: 'Код не подошёл, уже использован или истёк. На другом устройстве создай новый код в профиле.',
   INVITE_REQUIRED: 'Нужно приглашение от старосты или администратора.',
   DENIED: 'Для этого действия не хватает прав.',
   CONFLICT: 'Запись уже изменилась. Скопируй свой текст и открой свежую версию.',
@@ -45,6 +45,9 @@ async function post(path, body) {
     throw new RequestError('NETWORK');
   } finally {clearTimeout(timer)}
 }
+export function normalizeCode(value){
+  return String(value||'').trim().toLowerCase().replace(/[\s\u200b-\u200f\u2060\ufeff\u2010-\u2015-]/g,'');
+}
 export const isPersonal = key => /^(done|pins_hw|pins_subj|auto_done|order|views|dismissed|english_group|(points|notes|stage|debt)_[A-Za-z0-9_-]{1,100})$/.test(key);
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 export function read(key, fallback=null){
@@ -68,21 +71,34 @@ function sanitize(values){
   return result;
 }
 export class FlightStore {
-  constructor(scope,onStorageError) {
+  constructor(scope,onStorageError,restore=true) {
     // The WebView hint only partitions storage. It never authenticates anyone.
-    this.slot='flight.v1.'+scope+'.device';
+    this.slot=scope?'flight.v1.'+scope+'.device':null;
+    this.scope=scope;
     this.onStorageError=onStorageError;
-    this.session=read(this.slot);
+    const saved=restore&&this.slot&&read(this.slot);
+    this.session=saved?.token&&saved.id&&saved.group_id?saved:null;
     this.queue={}; this.conflicts=[]; this.base={};this.version='';
     this.generation=0;this.volatile=false;
     if(this.session)this.resume();
   }
   resume(){
-    this.prefix='flight.v1.'+this.session.group_id+'.'+this.session.id+'.';
+    const prefix='flight.v1.'+this.session.group_id+'.'+this.session.id+'.';
+    const telegram=this.scope?.startsWith('tg.');
+    this.prefix=telegram||!this.slot?prefix+(this.scope||'temporary')+'.':prefix;
+    // Preserve existing installations. Never remove another client's draft.
+    if(telegram&&!read(this.prefix+'snapshot')&&!read(this.prefix+'pending')&&!read(prefix+'migrated.'+this.scope)&&!read('flight.v1.web.device')){
+      for(const field of ['snapshot','pending','conflicts','notices']){
+        const legacy=read(prefix+field);
+        if(legacy!==null)this.save(this.prefix+field,legacy);
+      }
+      this.save(prefix+'migrated.'+this.scope,true);
+    }
     this.queue=read(this.prefix+'pending',{});
     this.conflicts=read(this.prefix+'conflicts',[]);
   }
   save(k,v){
+    if(!this.slot&&this.prefix&&k.startsWith(this.prefix))return false;
     if(!write(k,v)){this.onStorageError();return false}
     return true;
   }
@@ -100,11 +116,14 @@ export class FlightStore {
     return true;
   }
   async login(code,initData){
-    const args={code:code.trim().toLowerCase().replace(/[\s-]/g,'')};
+    const args={code:normalizeCode(code)};
     const session=initData?await post('/functions/v1/telegram-access',{op:'login',...args,initData}):
       await post('/rest/v1/rpc/flight',{op:'login',args});
     if(!session?.token || !session.id || !session.group_id)throw new RequestError('LOGIN_REQUIRED');
-    this.session=session;this.volatile=!this.save(this.slot,session);this.resume();
+    this.session=session;
+    this.volatile=!this.slot||!this.save(this.slot,session);
+    this.version='';
+    this.resume();
   }
   async bind(initData){
     return post('/functions/v1/telegram-access',{op:'bind',initData,token:this.session.token});
@@ -114,29 +133,41 @@ export class FlightStore {
     if(!token) throw new RequestError('LOGIN_REQUIRED');
     if(!this.volatile && read(this.slot)?.token!==token)throw new RequestError('STALE');
     const data=await post('/rest/v1/rpc/flight',{op,token,args});
-    if(token!==this.session?.token)throw new RequestError('STALE');
+    if(token!==this.session?.token||(!this.volatile && read(this.slot)?.token!==token))throw new RequestError('STALE');
     return data;
   }
   cached(){
     if(!this.session)return null;
     const cache=read(this.prefix+'snapshot');
     if(!cache || cache.me?.id!==this.session.id || cache.me?.group_id!==this.session.group_id)return null;
-    if(Date.now()-cache.savedAt>cacheTTL || Date.now()<cache.savedAt){remove(this.prefix+'snapshot');return null}
+    if(!Number.isFinite(cache.savedAt)||!cache.db||Date.now()-cache.savedAt>cacheTTL || Date.now()<cache.savedAt){remove(this.prefix+'snapshot');return null}
     this.base=sanitize(cache.profile);
     // Always revalidate permissions. Rosters, contacts, logs and marks aren't cached.
-    return {...cache, me:{...cache.me,role:'student',...(Object.hasOwn(cache.me,'editor')?{editor:false}:{})}, marks:[], contacts:[],members:[],history:[]};
+    return {...cache, me:{...cache.me,role:'student',...(Object.prototype.hasOwnProperty.call(cache.me,'editor')?{editor:false}:{})}, marks:[], contacts:[],members:[],history:[]};
   }
   async snapshot(){
     const gen=this.generation;
     const data=await this.call('snapshot',{version:this.version});
     if(gen!==this.generation)return null;
-    if(!data.db)return data;
+    if(!data.db){
+      // A matching server version validates the offline copy too. Avoid rewriting
+      // the full term on every heartbeat or touching a different tab's snapshot.
+      if(this.version && data.version===this.version && Date.now()-(this.checkedAt||0)>=15*60000){
+        const copy=read(this.prefix+'snapshot');
+        if(copy?.version===data.version && copy.me?.id===this.session.id && copy.me?.group_id===this.session.group_id){
+          this.checkedAt=Date.now();
+          this.save(this.prefix+'snapshot',{...copy,savedAt:this.checkedAt});
+        }
+      }
+      return data;
+    }
     if(data.me.id!==this.session.id || data.me.group_id!==this.session.group_id)throw new RequestError('STALE');
     this.version=data.version;
     this.base=sanitize(data.profile);
     const {db,events,me}=data;
     const timetable=data.timetable?{...data.timetable,report:{...data.timetable.report,review:undefined}}:null;
-    this.save(this.prefix+'snapshot',{db,events,me,timetable,profile:this.base,savedAt:Date.now()});
+    this.checkedAt=Date.now();
+    this.save(this.prefix+'snapshot',{db,events,me,timetable,version:this.version,profile:this.base,savedAt:this.checkedAt});
     return data;
   }
   async flush(){
@@ -172,7 +203,7 @@ export class FlightStore {
   }
   endSession({keepDrafts=false}={}){
     this.generation++;
-    if(read(this.slot)?.token===this.session?.token)remove(this.slot);
+    if(this.slot&&read(this.slot)?.token===this.session?.token)remove(this.slot);
     const keys=keepDrafts?['snapshot','notices']:['snapshot','pending','conflicts','notices'];
     if(this.prefix)for(const k of keys)remove(this.prefix+k);
     this.session=null;this.base={};this.queue={};this.conflicts=[];

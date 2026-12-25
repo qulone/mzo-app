@@ -15,7 +15,7 @@ export function mainPair(pairs,date,now){
   return pairs.filter(r=>livePair(r)&&(r.date>date||r.date===date&&r.time_end>now)).sort(byStart)[0];
 }
 export function stageOf(key,done){
-  return Object.hasOwn(stages,key)?key:done?'accepted':'active';
+  return Object.prototype.hasOwnProperty.call(stages,key)?key:done?'accepted':'active';
 }
 export function parseDebt(value){
   if(!value)return null;

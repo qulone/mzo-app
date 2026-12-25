@@ -1,0 +1,99 @@
+// Transitions are interruptible. The UI never waits for a timeline to finish.
+const ease='cubic-bezier(.18,.8,.23,1)';
+const spring='cubic-bezier(.19,.85,.23,1.08)';
+const playing=new WeakMap();
+export const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function play(el,frames,duration=280,delay=0,easing=ease){
+  if(!el?.animate || reduced())return;
+  playing.get(el)?.cancel();
+  try{
+    const animation=el.animate(frames,{duration,delay,easing,fill:'backwards'});
+    playing.set(el,animation);
+  }catch{} // Navigation must still work on older WebViews.
+}
+export function cascade(nodes,delay=0,offset=12){
+  if(reduced())return;
+  Array.from(nodes).slice(0,7).forEach((el,i)=>play(el,[
+    {opacity:.05,transform:'translateY('+offset+'px) scale(.985)'},
+    {opacity:1,transform:'translateY(0) scale(1)'}
+  ],300,delay+i*30));
+}
+export function pageMotion(view,dir){
+  if(!view||reduced())return;
+  play(view,[{opacity:.35,transform:'translate3d('+dir*22+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],240);
+  cascade(view.querySelectorAll('.catalog,.pair,.day-focus,.task,.tlitem,.mat,.gallery figure,.fold,.member,.subtabs,.toolbar'),30);
+}
+export function calendarMotion(dir,sameWeek,previous,chosen){
+  if(reduced())return;
+  const get=selector=>document.querySelector(selector);
+  const old=get('#weekGrid [data-date="'+previous+'"]'),active=get('#weekGrid .on');
+  if(sameWeek&&old&&active){
+    const shift=old.offsetLeft-active.offsetLeft;
+    // Only the selection surface travels. Numbers stay fixed.
+    play(active.querySelector('.date-surface'),[
+      {transform:'translateX('+shift+'px)'},{transform:'translateX(0)'}
+    ],315,0,spring);
+  }else{
+    play(get('#weekGrid'),[{transform:'translateX('+dir*32+'px)',opacity:.12},{transform:'translateX(0)',opacity:1}],280);
+  }
+  play(get('#heroDate'),[{opacity:.25,transform:'translateY('+dir*8+'px)'},{opacity:1,transform:'translateY(0)'}],220);
+  play(get('.sky .flight'),[
+    {transform:'translate(0,-50%) rotate(0)'},
+    {transform:'translate('+dir*9+'px,-56%) rotate('+dir*6+'deg)',offset:.46},
+    {transform:'translate(0,-50%) rotate(0)'}
+  ],490);
+  play(get('#brief .destination'),[
+    {opacity:.1,transform:'translateY('+dir*12+'px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}
+  ],285,0,spring);
+  cascade(document.querySelectorAll('#dayList .pair,#dayList .quiet-day'),30,dir*10);
+}
+export function slideChoice(track,from){
+  const active=track?.querySelector('.on');
+  if(!active)return;
+  if(active.offsetLeft<track.scrollLeft||active.offsetLeft+active.offsetWidth>track.scrollLeft+track.clientWidth){
+    track.scrollLeft=active.offsetLeft-(track.clientWidth-active.offsetWidth)/2;
+  }
+  if(reduced()||!from||!active.getBoundingClientRect)return;
+  const rect=active.getBoundingClientRect();
+  if(rect.width>0)play(active,[
+    {transform:'translateX('+(from.left-rect.left)+'px) scaleX('+from.width/rect.width+')'},
+    {transform:'translateX(0) scaleX(1)'}
+  ],240);
+}
+export function bindMotion(sheet,close){
+  let drag;
+  const reset=()=>{
+    drag=null;
+    sheet.classList.remove('dragging');
+    sheet.style.removeProperty('--pull');
+  };
+  sheet.addEventListener('pointerdown',e=>{
+    if(e.button!==0||drag||window.innerWidth>=1080||!sheet.classList.contains('on'))return;
+    if(!e.target.closest('.grab,.head')||e.target.closest('button,input,textarea,a'))return;
+    drag={id:e.pointerId,y:e.clientY,x:e.clientX,time:e.timeStamp};
+    try{sheet.setPointerCapture(e.pointerId)}catch{}
+  });
+  sheet.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dy=Math.max(0,e.clientY-drag.y);
+    if(!drag.started){
+      if(Math.abs(e.clientX-drag.x)>dy+10)return reset();
+      if(dy<5)return;
+      drag.started=true;
+      sheet.classList.add('dragging');
+    }
+    if(!reduced())sheet.style.setProperty('--pull',Math.round(dy)+'px');
+  });
+  sheet.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dy=e.clientY-drag.y;
+    const dismiss=drag.started&&(dy>Math.min(105,sheet.offsetHeight*.28)||(dy>38&&dy/(e.timeStamp-drag.time)>.65));
+    reset();
+    if(dismiss)close();
+  });
+  for(const name of ['pointercancel','lostpointercapture'])sheet.addEventListener(name,reset);
+  document.addEventListener('toggle',event=>{
+    const el=event.target;
+    if(el.tagName==='DETAILS'&&el.open)cascade(el.querySelectorAll(':scope > :not(summary)'),0,7);
+  },true);
+}

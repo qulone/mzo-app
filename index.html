@@ -3,48 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B1530">
+<meta name="theme-color" content="#101011">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; connect-src 'self' https://mvtccnknrdvoqykoojbd.supabase.co data: blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./interface.css?v=2625.2">
 </head>
 <body class="locked">
-<div class="amb" aria-hidden="true"><svg viewBox="0 0 414 880" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="flow" x1=".15" y1=".8" x2=".5" y2="0">
-      <stop stop-color="#6180ff" stop-opacity="0"/><stop offset=".65" stop-color="#54cfff" stop-opacity=".17"/><stop offset=".96" stop-color="#8ce9ff" stop-opacity=".53"/><stop offset="1" stop-color="#e2fcff" stop-opacity=".94"/>
-    </linearGradient>
-    <linearGradient id="rise" x1="0" y1="1" x2="1" y2="0">
-      <stop stop-color="#7f8aff" stop-opacity="0"/><stop offset=".62" stop-color="#7177ff" stop-opacity=".39"/><stop offset=".94" stop-color="#afdcff" stop-opacity=".5"/><stop offset="1" stop-color="white" stop-opacity=".94"/>
-    </linearGradient>
-    <linearGradient id="edge" x2="1" y2="0">
-      <stop stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity=".82"/><stop offset="1" stop-color="#c4fbff" stop-opacity=".28"/>
-    </linearGradient>
-  </defs>
-  <path d="M-20 303C145 160 298 345 449 65L473 335C194 280 228 437-25 427Z" fill="url(#flow)"/>
-  <path d="M-20 303C145 160 298 345 449 65" stroke="url(#edge)" fill="none" stroke-width="2.2"/>
-  <path d="M12 351C149 174 338 291 452 89L446 304C246 447 124 429 12 476Z" fill="url(#rise)"/>
-  <path d="M-42 321C186 103 272 313 450 51" stroke="url(#edge)" fill="none" stroke-width="1.1"/>
-  <path d="M0 518C132 488 193 253 436 309L430 373Q256 329 0 662Z" fill="url(#rise)" opacity=".54"/>
-  <path d="M-15 760C82 745 281 580 430 389L435 594C274 589 149 832-30 850Z" fill="url(#flow)" opacity=".45"/>
-  <path d="M0 760C82 745 281 580 430 389M-5 777C52 784 315 572 435 467" stroke="url(#edge)" fill="none"/>
-</svg></div>
 <section class="gate" id="gate" aria-labelledby="gateTitle">
   <article class="card gate-card">
     <div class="brand-line"><span data-icon="plane" data-size="23"></span> МАИ <i></i> Полётный лист</div>
     <div class="gate-visual" aria-hidden="true"></div>
     <h1 id="gateTitle">Вход в группу</h1>
-    <p class="muted" id="gateIntro">Впервые здесь? Попроси одноразовый код у старосты. Если уже вошёл на другом устройстве, возьми код в профиле.</p>
+    <p class="muted" id="gateIntro">Возьми код в профиле → «Подключить устройство». Первый вход — по приглашению старосты.</p>
     <form id="loginForm">
-      <label for="entryCode">Код доступа</label>
-      <input id="entryCode" class="inp" autocomplete="one-time-code" spellcheck="false" autocapitalize="off" placeholder="Вставь код" aria-label="Код доступа" maxlength="64">
+      <label for="entryCode" id="entryLabel">Код доступа</label>
+      <input id="entryCode" class="inp" autocomplete="one-time-code" spellcheck="false" autocapitalize="off" placeholder="Одноразовый код" aria-label="Код доступа" maxlength="64">
       <button class="btn" type="submit" id="enter">Войти</button>
     </form>
+    <button type="button" class="btn ghost" id="inviteMode" hidden>У меня есть приглашение</button>
+    <button type="button" class="btn ghost" id="codeOnly" hidden>Войти по коду устройства</button>
     <p class="muted" id="gateMessage" role="status" aria-live="polite"></p>
     <button class="btn ghost" id="retry" hidden>Повторить подключение</button>
+    <details class="entry-help"><summary>Как войти с компьютера?</summary>
+      <p>В Telegram закрой окно и запусти приложение через меню бота. Если аккаунт привязан, код не нужен.</p>
+      <p>Для браузера создай на телефоне новый код устройства. Он действует 5 минут и только один раз. Вход сохраняется на 30 дней, если браузер сохраняет данные сайта.</p>
+      <p>Резервный код завершает все предыдущие сеансы.</p>
+    </details>
   </article>
 </section>
 
@@ -74,6 +62,7 @@
   <div class="wrap"><div id="banner" class="banner hide" role="status"></div></div>
   <main class="wrap">
     <section class="view on" id="view-schedule">
+      <div class="schedule-head">
       <div class="sky">
         <div class="sky-copy">
           <div id="heroWeekday"></div>
@@ -120,12 +109,6 @@
   <circle cx="195" cy="53" r="1.25" fill="white"/><circle cx="56" cy="41" r="1" fill="white"/>
 </svg>
       </div>
-      <div class="day-switch" role="group" aria-label="Быстрый переход">
-        <button data-act="week-today" id="dayNow">Сегодня</button>
-        <button data-act="day-next" id="dayNext">Завтра</button>
-        <button data-act="nav" data-tab="session">Сессия</button>
-      </div>
-      <div id="brief"></div>
       <div class="calendar-glass">
         <div class="weekbar">
           <button class="nav" data-act="week-prev" aria-label="Предыдущая неделя" data-icon="left" data-size="19"></button>
@@ -134,45 +117,42 @@
         </div>
         <div class="weekgrid" id="weekGrid" aria-label="Дни недели"></div>
       </div>
-      <div class="dayhead">
-        <h2 id="dayTitle">Сегодня</h2><span class="day-count" id="dayCount"></span>
-        <button class="today-btn" data-act="week-today"><span data-icon="undo" data-size="14"></span>Сегодня</button>
-        <span id="daySpan"></span>
+      <div class="day-switch" role="group" aria-label="Быстрый переход">
+        <button data-act="week-today" id="dayNow">Сегодня</button>
+        <button data-act="day-next" id="dayNext">Завтра</button>
+        <button data-act="next-class" id="nextClass">К ближайшей<span data-icon="right" data-size="14"></span></button>
       </div>
-      
-      <div id="dayList" class="stack grid2"></div>
-      <div id="dayShare" hidden><button class="btn ghost sm" data-act="share-day"><span data-icon="copy" data-size="15"></span>Скопировать день в чат</button></div>
-      <div id="alerts"></div>
-      <div id="feedLine"></div>
-      <div class="metrics">
-        <button data-act="week-today"><b id="mPairs"></b><span>Занятий сегодня</span></button>
-        <button data-act="nav" data-tab="tasks"><b id="mDone"></b><span>Закрыто заданий</span></button>
-        <button data-act="nav" data-tab="session"><b id="mExam"></b><span>До экзамена</span></button>
       </div>
-      <div class="quick">
-        <a href="https://t.me/Timetable_MAI_bot" target="_blank" rel="noopener noreferrer"><span data-icon="bot" data-size="17"></span>Timetable МАИ</a>
-        <a href="https://max.ru/maischedule_bot" target="_blank" rel="noopener noreferrer"><span data-icon="phone" data-size="17"></span>Расписание MAX</a>
+      <div class="agenda">
+        <div id="brief"></div>
+        <div class="dayhead">
+          <h2 id="dayTitle">Сегодня</h2><span class="day-count" id="dayCount"></span>
+          <button id="dayShare" class="today-btn" data-act="share-day" hidden><span data-icon="copy" data-size="15"></span>Весь день</button>
+        </div>
+        <div id="dayList" class="stack"></div>
+        <div id="alerts"></div>
+        <div id="feedLine"></div>
       </div>
     </section>
-    <section class="view" id="view-subjects"><div class="section-title"><h1>Предметы</h1><span class="muted">Каталог</span></div>
+    <section class="view" id="view-subjects"><div class="section-title"><h1>Предметы</h1><span class="muted" id="subjectCount"></span></div>
       <div class="row" style="margin-bottom:10px">
-        <input class="inp" data-field="subject-search" placeholder="Поиск по каталогу" aria-label="Предмет или преподаватель" style="flex:1">
-        <select class="inp" data-field="subject-sort" style="width:150px;flex:none">
+        <input class="inp" data-field="subject-search" placeholder="Поиск" aria-label="Предмет или преподаватель" style="flex:1">
+        <select class="inp" aria-label="Сортировка" data-field="subject-sort" style="width:150px;flex:none">
           <option value="name">А–Я</option><option value="exam">Сначала экзамены</option><option value="materials">Больше материалов</option>
         </select>
       </div>
       <div class="sec hide" id="subjectPinnedHead"><h2>Закреплённые</h2><div class="rule"></div></div>
       <div id="subjectPinned" class="stack"></div>
-      <div class="sec hide" id="subjectPassedHead"><h2>Сдано · автомат / зачёт</h2><div class="rule"></div></div>
+      <div class="sec hide" id="subjectPassedHead"><h2>Сдано</h2><div class="rule"></div></div>
       <div id="subjectPassed" class="stack" style="opacity:.65"></div>
-      <div class="sec"><h2>Все предметы</h2><div class="rule"></div><span class="num" id="subjectCount"></span></div>
+      <div class="sec" id="subjectRestHead" hidden><h2>Остальные</h2><div class="rule"></div></div>
       <div id="subjectList" class="stack"></div>
     </section>
 
     <section class="view" id="view-tasks"><div class="section-title"><h1>Задания</h1><span class="muted" id="taskSummary"></span></div>
       <div class="row task-tools">
-        <input class="inp" data-field="task-search" placeholder="Поиск по заданиям…" style="flex:1">
-        <select class="inp" data-field="task-sort" style="width:140px;flex:none">
+        <input class="inp" data-field="task-search" aria-label="Поиск по заданиям" placeholder="Поиск" style="flex:1">
+        <select class="inp" aria-label="Сортировка" data-field="task-sort" style="width:140px;flex:none">
           <option value="deadline">По дедлайну</option><option value="subject">По предмету</option><option value="custom">Мой порядок</option>
         </select>
         <button class="ibtn" data-act="view-open" title="Сохранить вид" aria-label="Сохранить вид" style="width:40px;height:40px;border-radius:11px" data-icon="bookmark" data-size="17"></button>
@@ -189,27 +169,27 @@
     </section>
 
     <section class="view" id="view-session"><div class="section-title"><h1>Сессия</h1></div>
-      <div class="card" style="display:flex;align-items:center;gap:13px">
+      <div class="exam-pass">
         <div class="ringwrap" id="sessionRing"></div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:11.5px;font-weight:600;color:var(--mai)">Сессия</div>
+          <div class="pass-label" id="examLabel"></div>
           <div style="font-size:15.5px;font-weight:650;margin-top:3px" id="sessionTitle">—</div>
           <div style="font-size:12px;color:var(--tx2);margin-top:3px" id="sessionSub">—</div>
         </div>
       </div>
       <div id="debts"></div>
-      <div class="sec"><h2>Хронология</h2><div class="rule"></div></div>
+      <div class="sec" id="examHead"><h2>По датам</h2><div class="rule"></div></div>
       <div class="timeline" id="sessionList"></div>
     </section>
 
     <section class="view" id="view-materials"><div class="section-title"><h1>Материалы</h1></div>
       <div class="row task-tools">
-        <input class="inp" data-field="material-search" placeholder="Поиск материалов…" style="flex:1">
-        <select class="inp" data-field="material-subject" id="materialSubject" style="width:158px;flex:none"><option value="">Все предметы</option></select>
+        <input class="inp" data-field="material-search" aria-label="Поиск материалов" placeholder="Поиск" style="flex:1">
+        <select class="inp" aria-label="Предмет" data-field="material-subject" id="materialSubject" style="width:158px;flex:none"><option value="">Все предметы</option></select>
       </div>
       <div class="rail"><div class="track" id="materialChips"></div></div>
       <div id="contacts"></div>
-      <div class="sec"><h2>Материалы курса</h2><div class="rule"></div><span class="num" id="materialCount"></span></div>
+      <div class="sec"><h2>Файлы и ссылки</h2><div class="rule"></div><span class="num" id="materialCount"></span></div>
       <div id="materialLinks" class="stack"></div>
       <div class="sec"><h2>Фото с пар</h2><div class="rule"></div></div>
       <div class="gallery" id="materialGallery"></div>
@@ -222,7 +202,7 @@
       <div class="row" style="align-items:center;margin-bottom:11px">
         <div class="sec" style="margin:0;flex:1"><h2>Управление</h2><div class="rule"></div></div>
         <span class="pill info" id="roleBadge">Студент</span>
-        <button class="ibtn" data-act="logout" title="Выйти" aria-label="Выйти" data-icon="logout" data-size="17"></button>
+        <button class="ibtn" data-act="nav" data-tab="schedule" title="К расписанию" aria-label="Закрыть управление" data-icon="x" data-size="17"></button>
       </div>
       <div id="adminBody"></div>
     </section>
@@ -237,16 +217,16 @@
   <button class="tabbtn" data-act="nav" data-tab="materials"><span data-icon="folder" data-size="22"></span>Файлы</button>
 </nav>
 <div class="scrim" id="scrim" data-act="close-all"></div>
-<aside class="sheet" id="sheet" role="dialog" aria-label="Подробности"><div class="grab" data-act="sheet-close"></div><div class="head"><h3 id="sheetTitle"></h3><button class="ibtn" data-act="sheet-close" aria-label="Закрыть" data-icon="x" data-size="17"></button></div><div class="body" id="sheetBody"></div></aside>
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" aria-modal="true" inert><div class="grab" aria-hidden="true"></div><div class="head"><h3 id="sheetTitle"></h3><button class="ibtn" data-act="sheet-close" aria-label="Закрыть" data-icon="x" data-size="17"></button></div><div class="body" id="sheetBody"></div></aside>
 
 <div role="dialog" aria-modal="true" class="modal" id="mView">
-  <div class="mh"><h3>Сохранить вид</h3><div class="lead">Текущие поиск, фильтр и сортировка станут быстрым чипом.</div></div>
+  <div class="mh"><h3>Сохранить вид</h3><div class="lead">Сохраним поиск, фильтр и сортировку.</div></div>
   <div class="mb"><div class="field"><label>Название</label><input class="inp" id="viewName" placeholder="Напр. Горящие дедлайны"></div></div>
   <div class="mf"><button class="btn" data-act="view-save">Сохранить</button><button class="btn ghost" data-act="view-close" style="width:42%">Отмена</button></div>
 </div>
 
 <div role="dialog" aria-modal="true" class="modal wide" id="mWeek">
-  <div class="mh"><h3>Выбор недели</h3><div class="lead">Пары «числитель / знаменатель» показываются автоматически на своей неделе.</div></div>
+  <div class="mh"><h3>Выбор недели</h3></div>
   <div class="mb"><div class="weeklist" id="weekList"></div></div>
   <div class="mf"><button class="btn ghost" data-act="week-close">Закрыть</button></div>
 </div>
@@ -291,6 +271,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=2625.2"></script>
 </body>
 </html>
