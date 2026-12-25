@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#101011">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; connect-src 'self' https://mvtccnknrdvoqykoojbd.supabase.co data: blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; connect-src 'self' https://mvtccnknrdvoqykoojbd.supabase.co https://mvtccnknrdvoqykoojbd.functions.supabase.co data: blob:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2625.2">
+<link rel="stylesheet" href="./interface.css?v=2625.3">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -28,6 +28,12 @@
     <button type="button" class="btn ghost" id="codeOnly" hidden>Войти по коду устройства</button>
     <p class="muted" id="gateMessage" role="status" aria-live="polite"></p>
     <button class="btn ghost" id="retry" hidden>Повторить подключение</button>
+    <div id="networkHelp" hidden>
+      <a class="btn ghost" href="https://qulone.github.io/mzo-app/" id="openSite" rel="noopener noreferrer" target="_blank">Открыть в браузере</a>
+      <button class="btn ghost" id="switchLogin" hidden>Другой способ входа</button>
+      <p class="muted" id="connectionInfo"></p>
+      <button class="btn ghost" id="copyConnection">Скопировать диагностику</button>
+    </div>
     <details class="entry-help"><summary>Как войти с компьютера?</summary>
       <p>В Telegram закрой окно и запусти приложение через меню бота. Если аккаунт привязан, код не нужен.</p>
       <p>Для браузера создай на телефоне новый код устройства. Он действует 5 минут и только один раз. Вход сохраняется на 30 дней, если браузер сохраняет данные сайта.</p>
@@ -271,6 +277,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2625.2"></script>
+<script type="module" src="./app.js?v=2625.3"></script>
 </body>
 </html>

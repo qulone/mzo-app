@@ -482,3 +482,12 @@ html.dark .flight{filter:grayscale(1) contrast(1.09) brightness(1.16) drop-shado
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+/* Short recovery screen remains usable inside Telegram Desktop. */
+.gate.unreachable #gateIntro,.gate.unreachable h1,.gate.unreachable .entry-help{display:none}
+.gate.unreachable .gate-visual{height:clamp(54px,15vh,128px);margin:8px auto}
+#networkHelp:not([hidden]){display:grid;gap:8px;margin-top:8px;min-width:0}
+#networkHelp a{text-decoration:none}
+#connectionInfo{user-select:text;-webkit-user-select:text;font:12px/1.5 ui-monospace,monospace;text-align:center;overflow-wrap:anywhere;margin:8px auto 0}
+#copyConnection,#switchLogin{background:transparent;font-size:13px;min-height:42px}
+#retry:not([hidden]){background:var(--tx);color:var(--bg)}

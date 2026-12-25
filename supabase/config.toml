@@ -5,3 +5,7 @@ verify_jwt = false
 [functions.mai-timetable]
 # One-use server ticket, no client-selected URL.
 verify_jwt = false
+
+[functions.flight-connect]
+# Same anonymous role and RPC session checks as the direct client.
+verify_jwt = false

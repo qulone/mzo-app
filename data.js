@@ -19,7 +19,8 @@ const messages = {
   SUBJECT_IN_USE: 'У предмета есть задания или материалы. Сначала перенеси их.',
   INVALID_SUBJECT: 'Укажи существующий предмет.',
   INVALID_DATA: 'Проверь поля и размер данных.',
-  NETWORK: 'Сервер не ответил. Проверь интернет и повтори попытку.',
+  NETWORK: 'Нет ответа от сервера. Проверь подключение.',
+  BUSY: 'Слишком много запросов. Повтори через минуту.',
   STALE: 'Сессия на устройстве изменилась. Обнови страницу.',
 };
 export class RequestError extends Error {
@@ -28,22 +29,78 @@ export class RequestError extends Error {
     this.code=code;
   }
 }
-async function post(path, body) {
+// Only retry reads automatically. A dropped response to an edit, login or
+// approval is ambiguous, so switch routes for the next action without replay.
+const backup = 'https://mvtccnknrdvoqykoojbd.functions.supabase.co';
+const paths=['RPC','EDGE','WEB'];
+let route=0;
+function target(path,via){
+  const access=path==='/functions/v1/telegram-access';
+  const base=via===1?backup:endpoint+'/functions/v1';
+  if(access)return base+'/telegram-access';
+  return via?base+'/flight-connect/'+path.split('/').pop():endpoint+path;
+}
+async function request(path,body,via,timeout){
   const controller = new AbortController();
-  const timer = setTimeout(()=>controller.abort(), 15000);
+  const timer = setTimeout(()=>controller.abort(), timeout);
+  const simple=via!==0||path.startsWith('/functions/');
+  let reason='NET';
   try {
-    const response=await fetch(endpoint+path, {
-      method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
-      signal:controller.signal, headers:{apikey:publishableKey, 'Content-Type':'application/json'},
+    const response=await fetch(target(path,via), {
+      method:'POST', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer',
+      signal:controller.signal, headers:simple?{'Content-Type':'text/plain;charset=UTF-8'}:
+        {apikey:publishableKey,'Content-Type':'application/json'},
       body:JSON.stringify(body)
     });
+    reason='HTTP'+Number(response.status);
     const data=await response.json();
-    if (!response.ok) throw new RequestError(data.error || data.message || 'INVALID_DATA');
+    if(!response.ok){
+      const code=data?.error||data?.message;
+      if(Object.hasOwn(messages,code))throw new RequestError(code);
+      if(response.status>=500 || [401,403,404,408].includes(response.status))throw Error();
+      throw new RequestError(response.status===429?'BUSY':'INVALID_DATA');
+    }
+    if(body.op==='snapshot'&&(!data?.version||(!data.db&&!body.args.version))){
+      reason='FORMAT';throw Error();
+    }
     return data;
-  } catch(e) {
-    if(e instanceof RequestError) throw e;
-    throw new RequestError('NETWORK');
-  } finally {clearTimeout(timer)}
+  }catch(error){
+    if(error instanceof RequestError)throw error;
+    const err=new RequestError('NETWORK');
+    err.diagnostic=paths[via]+' '+(controller.signal.aborted?'TIMEOUT':reason);
+    throw err;
+  }finally{clearTimeout(timer)}
+}
+async function post(path,body) {
+  const recover=['snapshot','preferences'].includes(body.op);
+  const first=route;
+  const attempts=recover?[first,...[0,1,2].filter(v=>v!==first)]:[first];
+  const failed=[];
+  for(const [index,via] of attempts.entries()){
+    try{
+      const data=await request(path,body,via,recover?[4600,6200,8500][index]:15000);
+      route=via;
+      return data;
+    } catch(e) {
+      if(e.code!=='NETWORK')throw e;
+      failed.push(e.diagnostic);
+      if(index===attempts.length-1){
+        if(route===first)route=first===1?0:1;
+        e.diagnostic=failed.join(' · ');
+        throw e;
+      }
+    }
+  }
+}
+export async function checkSite(){
+  if(globalThis.navigator?.onLine===false)return 'Офлайн';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+  try{
+    const r=await fetch('./sw.js?check='+Date.now(),{cache:'no-store',signal:controller.signal,
+      credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+    return r.ok?'Сайт доступен':'Сайт · HTTP '+Number(r.status);
+  }catch{return 'Сайт недоступен'}
+  finally{clearTimeout(timer)}
 }
 export function normalizeCode(value){
   return String(value||'').trim().toLowerCase().replace(/[\s\u200b-\u200f\u2060\ufeff\u2010-\u2015-]/g,'');

@@ -1,7 +1,7 @@
 import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice } from './motion.js';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, legacyProfile, normalizeCode, read } from './data.js?v=2625.2';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2625.2';
+import { FlightStore, checkSite, legacyProfile, normalizeCode, read } from './data.js?v=2625.3';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2625.3';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -295,13 +295,52 @@ function applySnapshot(data){
   if(canManage()&&state.tab==='schedule'&&loadedDay===state.date)loadJournal(state.date);
   syncBanner();
 }
-let syncing=null,syncAgain=false,saveTimer;
+let syncing=null,syncAgain=false,saveTimer,connectionAttempt=0,reconnectTimer;
+function resetConnection(){
+  connectionAttempt++;
+  clearTimeout(reconnectTimer);
+  $('#networkHelp').hidden=$('#retry').hidden=true;
+  $('#gate').classList.remove('unreachable');
+}
+function connectionProblem(e){
+  const n=++connectionAttempt, saved=!!LS.session;
+  $('#networkHelp').hidden=false;
+  $('#gate').classList.toggle('unreachable',saved);
+  $('#retry').hidden=$('#switchLogin').hidden=!saved;
+  $('#openSite').hidden=!launch.mini;
+  $('#gateMessage').textContent=saved?'Не удалось загрузить группу. Твой вход сохранён.':'Не удалось связаться с сервером. Проверь сеть и попробуй снова.';
+  $('#copyConnection').textContent='Скопировать диагностику';
+  // Fixed categories only. No raw exception, client URL, launch data or account id.
+  const info=$('#connectionInfo');
+  const summary='PL 2625.3 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
+  info.textContent=summary;
+  checkSite().then(status=>{
+    if(connectionAttempt!==n)return;
+    info.textContent=summary+' · '+status;
+    if(saved)$('#gateMessage').textContent=status==='Сайт доступен'?
+      'Сайт открывается, но данные группы недоступны. Попробуй другую сеть. Вход сохранён.':
+      'Проверь интернет на этом устройстве. Вход сохранён.';
+  });
+  if(saved){
+    clearTimeout(reconnectTimer);
+    reconnectTimer=setTimeout(()=>{if(!document.hidden&&!me&&!syncing&&LS.session)synchronize(true)},20000);
+  }
+}
 function synchronize(force=false){
   if(!LS.session)return;
   if(force)LS.version='';
   if(syncing){syncAgain=true;return syncing}
   syncing=(async()=>{
     try{
+      if(!me){
+        $('#retry').disabled=$('#switchLogin').disabled=true;
+        $('#gateMessage').textContent='Загружаем группу…';
+      }
+      // Establish a working read route before uploading pending changes.
+      if(!online&&Object.keys(LS.queue).length){
+        const initial=await LS.snapshot();
+        if(initial?.db)applySnapshot(initial);
+      }
       await LS.flush();
       const data=await LS.snapshot();
       if(!data){syncAgain=true;return}
@@ -309,18 +348,20 @@ function synchronize(force=false){
       if(data.time)serverOffset=Date.parse(data.time)-Date.now();
       if(data.db)applySnapshot(data);
       else {syncBanner();if(me)updateChrome()}
-      $('#retry').hidden=true;
+      resetConnection();
     }catch(e){
       if(e.code==='LOGIN_REQUIRED'||e.code==='STALE')return showError(e);
       online=false;
       if(!me){
-        $('#gateMessage').textContent=e.message;$('#loginForm').hidden=true;$('#retry').hidden=false;
+        $('#loginForm').hidden=true;$('#retry').hidden=false;
+        if(e.code==='NETWORK')connectionProblem(e);
+        else $('#gateMessage').textContent=e.message;
       }else{
         updateChrome();syncBanner();
         if(e.code!=='NETWORK')showError(e);
       }
     }
-  })().finally(()=>{syncing=null;if(syncAgain){syncAgain=false;synchronize(true)}});
+  })().finally(()=>{$('#retry').disabled=$('#switchLogin').disabled=false;syncing=null;if(syncAgain){syncAgain=false;synchronize(true)}});
   return syncing;
 }
 LS.onEdit=()=>{
@@ -2321,6 +2362,17 @@ function init(){
     useCode();
     message.textContent='Данные Telegram не получены. Для входа без кода запусти приложение через меню бота.';
   }
+  $('#openSite').onclick=e=>{
+    if(tg?.openLink)try{tg.openLink('https://qulone.github.io/mzo-app/');e.preventDefault()}catch{}
+  };
+  $('#copyConnection').onclick=async()=>{
+    try{await navigator.clipboard.writeText($('#connectionInfo').textContent);$('#copyConnection').textContent='Скопировано'}
+    catch{$('#copyConnection').textContent='Выдели строку выше и скопируй'}
+  };
+  $('#switchLogin').onclick=()=>{
+    if(me||syncing||!LS.session||!window.confirm('Сбросить сохранённый вход только в этом окне? Понадобится заново войти. Черновики останутся на устройстве.'))return;
+    skipAutomaticLogin();LS.expire();location.reload();
+  };
   $('#retry').onclick=()=>synchronize(true);
   async function login(code){
     if(enter.disabled||LS.session)return;
@@ -2328,7 +2380,7 @@ function init(){
       message.textContent='Вставь код целиком. В нём 32 знака без пробелов и дефисов.';return;
     }
     enter.disabled=true;invitation.disabled=true;alternate.disabled=true;input.disabled=true;
-    message.textContent='Проверяем доступ…';
+    resetConnection();message.textContent='Проверяем доступ…';
     try{
       await LS.login(code,proof||null);
       input.value='';form.hidden=true;alternate.hidden=invitation.hidden=true;message.textContent='Загружаем группу…';
@@ -2337,6 +2389,7 @@ function init(){
       if(e.code==='INVITE_REQUIRED')codeField(true);
       message.textContent=(e.code==='REPLAY'||e.code==='TELEGRAM_INVALID')?
         'Закрой окно и запусти приложение заново из меню бота. Можно также взять новый код устройства в профиле на телефоне.':e.message;
+      if(e.code==='NETWORK')connectionProblem(e);
     }finally{enter.disabled=false;alternate.disabled=false;invitation.disabled=false;input.disabled=false}
   }
   form.onsubmit=e=>{e.preventDefault();login(input.hidden?'':input.value)};
