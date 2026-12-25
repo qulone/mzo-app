@@ -1,3 +1,7 @@
 [functions.telegram-access]
 # Telegram's signed Ed25519 assertion is verified inside the login endpoint.
 verify_jwt = false
+
+[functions.mai-timetable]
+# One-use server ticket, no client-selected URL.
+verify_jwt = false

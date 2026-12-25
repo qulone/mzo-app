@@ -78,3 +78,17 @@ test('expired session discards the snapshot, retaining only account-bound unsent
   storage.set(s.slot,JSON.stringify({...session,token:'renewed'}));
   assert.equal(create().get('notes_x'),'from train');
 });
+
+test('offline progress is account-scoped and the review queue and editor role stay online',async()=>{
+  const s=create();
+  serve(()=>({...snapshot(),me:{id:'student',group_id:'g',editor:true,role:'student'},
+    timetable:{report:{review:[{id:'secret_review'}],count:1}},profile:{english_group:'A',stage_z:'sent'}}));
+  await s.snapshot();s.set('debt_z','private');s.set('stage_z','accepted');
+  const next=create(),cached=next.cached();
+  assert.equal(cached.me.editor,false);
+  assert.equal(cached.timetable.report.review,undefined);
+  assert.equal(next.get('stage_z'),'accepted');
+  assert.equal(next.get('debt_z'),'private');assert.equal(next.get('english_group'),'A');
+  storage.set('flight.v1.test.device',JSON.stringify({...session,id:'someone-else'}));
+  const other=create();assert.equal(other.get('stage_z'),undefined);assert.equal(other.get('debt_z'),undefined);
+});

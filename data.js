@@ -12,6 +12,7 @@ const messages = {
   BIND_DENIED: 'Аккаунт не удалось привязать. Обратись к администратору.',
   OUTSIDE_CLASS: 'Сейчас пара не идёт. Время сверяется с сервером по Москве.',
   ALREADY_MARKED: 'Отметка уже есть или была снята. Проверь журнал у старосты.',
+  WAIT_FEED: 'Проверка уже запущена или была меньше 5 минут назад.',
   INVALID_PAIR: 'Проверь дату, время и тип недели.',
   INVALID_LINK: 'Добавь ссылку или текст материала.',
   INVALID_IMAGE: 'Выбери фото меньшего размера.',
@@ -44,7 +45,7 @@ async function post(path, body) {
     throw new RequestError('NETWORK');
   } finally {clearTimeout(timer)}
 }
-export const isPersonal = key => /^(done|pins_hw|pins_subj|auto_done|order|views|dismissed|(points|notes)_[A-Za-z0-9_-]{1,100})$/.test(key);
+export const isPersonal = key => /^(done|pins_hw|pins_subj|auto_done|order|views|dismissed|english_group|(points|notes|stage|debt)_[A-Za-z0-9_-]{1,100})$/.test(key);
 const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 export function read(key, fallback=null){
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback} catch {return fallback}
@@ -57,7 +58,7 @@ function sanitize(values){
   const result={};
   for(const [key,value] of Object.entries(values||{})){
     if(!isPersonal(key))continue;
-    if(/^(points|notes)_/.test(key)){
+    if(key==='english_group'||/^(points|notes|stage|debt)_/.test(key)){
       if(typeof value==='string')result[key]=value;
     }else if(Array.isArray(value)){
       result[key]=key==='views'?value.filter(x=>x&&['name','q','f','s'].every(k=>typeof x[k]==='string')):
@@ -123,7 +124,7 @@ export class FlightStore {
     if(Date.now()-cache.savedAt>cacheTTL || Date.now()<cache.savedAt){remove(this.prefix+'snapshot');return null}
     this.base=sanitize(cache.profile);
     // Always revalidate permissions. Rosters, contacts, logs and marks aren't cached.
-    return {...cache, me:{...cache.me,role:'student'}, marks:[], contacts:[],members:[],history:[]};
+    return {...cache, me:{...cache.me,role:'student',...(Object.hasOwn(cache.me,'editor')?{editor:false}:{})}, marks:[], contacts:[],members:[],history:[]};
   }
   async snapshot(){
     const gen=this.generation;
@@ -134,7 +135,8 @@ export class FlightStore {
     this.version=data.version;
     this.base=sanitize(data.profile);
     const {db,events,me}=data;
-    this.save(this.prefix+'snapshot',{db,events,me,profile:this.base,savedAt:Date.now()});
+    const timetable=data.timetable?{...data.timetable,report:{...data.timetable.report,review:undefined}}:null;
+    this.save(this.prefix+'snapshot',{db,events,me,timetable,profile:this.base,savedAt:Date.now()});
     return data;
   }
   async flush(){
@@ -184,7 +186,7 @@ export function legacyProfile(){
   try{
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
-      if(k?.startsWith('mzo.')&&isPersonal(k.slice(4)))data[k.slice(4)]=read(k);
+      if(k?.startsWith('mzo.')&&isPersonal(k.slice(4))&&!/^(stage_|debt_|english_group)/.test(k.slice(4)))data[k.slice(4)]=read(k);
     }
   }catch{}
   return sanitize(data);

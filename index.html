@@ -120,6 +120,12 @@
   <circle cx="195" cy="53" r="1.25" fill="white"/><circle cx="56" cy="41" r="1" fill="white"/>
 </svg>
       </div>
+      <div class="day-switch" role="group" aria-label="Быстрый переход">
+        <button data-act="week-today" id="dayNow">Сегодня</button>
+        <button data-act="day-next" id="dayNext">Завтра</button>
+        <button data-act="nav" data-tab="session">Сессия</button>
+      </div>
+      <div id="brief"></div>
       <div class="calendar-glass">
         <div class="weekbar">
           <button class="nav" data-act="week-prev" aria-label="Предыдущая неделя" data-icon="left" data-size="19"></button>
@@ -135,10 +141,12 @@
       </div>
       
       <div id="dayList" class="stack grid2"></div>
+      <div id="dayShare" hidden><button class="btn ghost sm" data-act="share-day"><span data-icon="copy" data-size="15"></span>Скопировать день в чат</button></div>
       <div id="alerts"></div>
+      <div id="feedLine"></div>
       <div class="metrics">
-        <button data-act="week-today"><b id="mPairs"></b><span>Пар сегодня</span></button>
-        <button data-act="nav" data-tab="tasks"><b id="mDone"></b><span>Заданий готово</span></button>
+        <button data-act="week-today"><b id="mPairs"></b><span>Занятий сегодня</span></button>
+        <button data-act="nav" data-tab="tasks"><b id="mDone"></b><span>Закрыто заданий</span></button>
         <button data-act="nav" data-tab="session"><b id="mExam"></b><span>До экзамена</span></button>
       </div>
       <div class="quick">
@@ -189,6 +197,7 @@
           <div style="font-size:12px;color:var(--tx2);margin-top:3px" id="sessionSub">—</div>
         </div>
       </div>
+      <div id="debts"></div>
       <div class="sec"><h2>Хронология</h2><div class="rule"></div></div>
       <div class="timeline" id="sessionList"></div>
     </section>
@@ -212,7 +221,7 @@
     <section class="view" id="view-admin">
       <div class="row" style="align-items:center;margin-bottom:11px">
         <div class="sec" style="margin:0;flex:1"><h2>Управление</h2><div class="rule"></div></div>
-        <span class="pill info" id="roleBadge">Гость</span>
+        <span class="pill info" id="roleBadge">Студент</span>
         <button class="ibtn" data-act="logout" title="Выйти" aria-label="Выйти" data-icon="logout" data-size="17"></button>
       </div>
       <div id="adminBody"></div>

@@ -41,8 +41,8 @@ begin
   if public.flight('photo',b,jsonb_build_object('id',mat)) is not null or public.flight('photo',s,jsonb_build_object('id',mat)) is null then raise exception 'photo scope'; end if;
   d:=((now() at time zone 'Europe/Moscow')::date-1)::text;
   perform public.flight('save',star,jsonb_build_object('table','schedule','rows',jsonb_build_array(jsonb_build_object(
-    'id',pair,'subject','Subject','date',d,'time_start','09:00','time_end','10:30','w','both'))));
-  begin perform public.flight('mark',s,jsonb_build_object('pair',pair));raise exception 'time';exception when others then if sqlerrm<>'OUTSIDE_CLASS' then raise;end if;end;
+    'id',pair,'subject','Subject','type','ЛК','date',d,'time_start','09:00','time_end','10:30','w','both'))));
+  begin perform public.flight('mark',s,jsonb_build_object('pair',pair));raise exception 'time';exception when others then if sqlerrm<>'DENIED' then raise;end if;end;
   r:=public.flight('mark',star,jsonb_build_object('pair',pair,'member',sid));
   begin perform public.flight('mark',star,jsonb_build_object('pair',pair,'member',sid));raise exception 'duplicate';exception when others then if sqlerrm<>'ALREADY_MARKED' then raise;end if;end;
   r:=public.flight('unmark',star,r);

@@ -1,4 +1,5 @@
 import { FlightStore, legacyProfile, read } from './data.js';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -78,7 +79,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function toMin(t){var p=String(t||'0:0').split(':');return (+p[0]||0)*60+(+p[1]||0)}
 function norm(s){return String(s==null?'':s).toLowerCase().split('ё').join('е').split(NL).join(' ').split(String.fromCharCode(9)).join(' ').replace(/ +/g,' ').trim()}
 function clone(o){return JSON.parse(JSON.stringify(o))}
-/* Данные этой сборки обособлены от рабочего приложения. */
+
 
 let serverOffset=0;
 function campusTime(){return new Date(Date.now()+serverOffset+3*3600000)}
@@ -97,6 +98,7 @@ if(telegramLaunch&&!window.Telegram?.WebApp){
 const scope=window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
 const LS=new FlightStore(scope?'tg.'+String(scope):telegramLaunch?'tg.unverified':'web',()=>{storageOK=false});
 let me=null, storageOK=true, online=false, pendingSync=false, editing=false;
+let timetable=null, allHomework=[], selectedGroup='', pendingFile=null;
 let CONTACTS=[], SESSION_EVENTS=[], members=[], historyRows=[], myMarks=[];
 
 function todayISO(){return campusTime().toISOString().slice(0,10)}
@@ -121,12 +123,13 @@ var META={
 it:{c:'#0B57A4',k:'ИТ'},infopravo:{c:'#0E7C86',k:'ИП'},cg:{c:'#5B4B9E',k:'КГ'},history:{c:'#9A6212',k:'ИС'},
 matan:{c:'#B03048',k:'МА'},philosophy:{c:'#8E4A72',k:'ФЛ'},org:{c:'#8A6A16',k:'ОР'},varkt:{c:'#14795A',k:'ВР'},
 vpd:{c:'#5C7A1E',k:'ВП'},linal:{c:'#1D6FA8',k:'ЛА'},matlog:{c:'#4A4FA8',k:'МЛ'},pe:{c:'#5A6B80',k:'ФК'},
-events:{c:'#A2591C',k:'ИВ'},lang:{c:'#0E7C86',k:'ИЯ'}};
+events:{c:'#A2591C',k:'ИВ'},lang:{c:'#0E7C86',k:'ИЯ'},
+econ27:{c:'#A55C12',k:'ЭТ'},phys27:{c:'#107764',k:'ОФ'},prob27:{c:'#9651B6',k:'ТВ'},prog27:{c:'#326AC2',k:'ПР'}};
 var ALIAS=[['it','информационные технологии'],['infopravo','информационное право'],['cg','компьютерная графика'],['cg','инженерная и компьютерная'],
 ['history','история'],['matan','математический анализ'],['philosophy','философия'],['org','основы российской'],['varkt','варкт'],
 ['vpd','введение в проф'],['linal','линейная алгебра'],['matlog','математическая логика'],['pe','физическая культура'],['pe','физкультура'],
-['events','ивенты'],['lang','иностранный язык']];
-function sid(t){var s=String(t||'').toLowerCase();for(var i=0;i<ALIAS.length;i++){if(s.indexOf(ALIAS[i][1])>=0)return ALIAS[i][0]}const found=db && db.subjects.find(r=>norm(r.name)===norm(s));return found?found.id:null}
+['events','ивенты'],['lang','иностранный язык'],['lang','английский язык']];
+function sid(t){const direct=db?.subjects.find(row=>norm(row.name)===norm(t));if(direct)return direct.id;var s=String(t||'').toLowerCase();for(var i=0;i<ALIAS.length;i++){if(s.indexOf(ALIAS[i][1])>=0)return ALIAS[i][0]}return null}
 function col(id){return (META[id]||{}).c||'#5A6B80'}
 function code(id){return (META[id]||{}).k||'··'}
 function scv(id){var c=col(id);return '--sc:'+c+';--scbg:'+tint(c,.09)+';--scln:'+tint(c,.26)}
@@ -146,11 +149,13 @@ var state={
 };
 var TAB_TITLES={schedule:'Расписание',subjects:'Предметы',tasks:'Задания',session:'Сессия',materials:'Материалы',profile:'Профиль',admin:'Панель управления'};
 function canManage(){return me?.role==='admin'||me?.role==='starosta'}
+function canEdit(){return online&&(canManage()||me?.editor===true)}
 function isAdmin(){return me?.role==='admin'}
 function subjectName(id){var i;for(i=0;i<db.subjects.length;i++)if(db.subjects[i].id===id)return db.subjects[i].name;return id}
 function daysLeft(dl){return dl?Math.round((parseISO(dl)-parseISO(todayISO()))/864e5):null}
 function isHot(h){var d=daysLeft(h.deadline);return !!h.urgent||(d!==null&&d>=0&&d<=3)}
-function isDone(h){return state.done.has(h.id)}
+function taskStage(h){return stageOf(LS.get('stage_'+h.id,''),state.done.has(h.id))}
+function isDone(h){return taskStage(h)==='accepted'}
 function myName(){return me?.name||''}
 function mondayOf(d){var x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 var BASE_MON=mondayOf(parseISO(todayISO()));
@@ -159,9 +164,9 @@ function weekRange(off){var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate(
 function isoWeek(d){var t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()+3-((t.getDay()+6)%7));var f=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7)}
 function weekKind(off){return isoWeek(weekMonday(off))%2===1?'числитель':'знаменатель'}
 function isNumeratorDate(ds){return isoWeek(mondayOf(parseISO(ds)))%2===1}
-function pairVisible(r){if(!r.w||r.w==='both')return true;return (r.w==='num')===isNumeratorDate(r.date)}
+function pairVisible(r){if(!myGroup(r,selectedGroup))return false;if(!r.w||r.w==='both')return true;return (r.w==='num')===isNumeratorDate(r.date)}
 function pairsOn(ds){return db.schedule.filter(function(r){return r.date===ds&&pairVisible(r)}).sort(function(a,b){return String(a.time_start).localeCompare(String(b.time_start))})}
-function weekCount(off){var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate()+6);var a=iso(m),b=iso(s);return db.schedule.filter(function(r){return r.date>=a&&r.date<=b&&pairVisible(r)}).length}
+function weekCount(off){var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate()+6);var a=iso(m),b=iso(s);return db.schedule.filter(function(r){return r.date>=a&&r.date<=b&&pairVisible(r)&&livePair(r)}).length}
 function availableWeeks(){var set={};db.schedule.forEach(function(r){set[Math.round((mondayOf(parseISO(r.date))-BASE_MON)/6048e5)]=1});for(var i=-1;i<=2;i++)set[i]=1;return Object.keys(set).map(Number).sort(function(a,b){return a-b})}
 
 const toastQueue=[];
@@ -249,18 +254,33 @@ function showError(e){
   toast(e.message,'err');
 }
 function applyPersonal(){
+  selectedGroup=LS.get('english_group','');
+  db.homework=allHomework.filter(h=>myGroup(h,selectedGroup));
   state.done=new Set(LS.get('done',[]));state.passed=new Set(LS.get('auto_done',[]));
   state.pinsTask=new Set(LS.get('pins_hw',[]));state.pinsSubject=new Set(LS.get('pins_subj',[]));
   state.dismissed=new Set(LS.get('dismissed',[]));state.order=LS.get('order',[]);state.views=LS.get('views',[]);
 }
 function applySnapshot(data){
-  db=data.db; me=data.me;state.role=me.role;
+  const previous=me?.id===data.me.id?db.schedule:null;
+  db={...data.db}; me=data.me;state.role=me.role;allHomework=db.homework;
+  timetable=data.timetable||null;
   members=data.members||[];historyRows=data.history||[];myMarks=data.marks||[];
   CONTACTS=data.contacts||[];SESSION_EVENTS=data.events||[];
   applyPersonal();
+  const opened=$('#sheetBody').dataset.pair;
+  if(opened&&$('#sheet').classList.contains('on')){
+    const current=db.schedule.find(x=>x.id===opened),old=previous?.find(x=>x.id===opened);
+    if(!current||!pairVisible(current))closeSheet();
+    else if(current.revision!==old?.revision)openPairSheet(opened);
+  }
+  if(previous){
+    const changes=changeNotes(previous,db.schedule,todayISO(),pairVisible);
+    changes.slice(0,20).reverse().forEach(notice);
+    if(changes.length)toast(changes.length===1?changes[0]:'Изменений в расписании · '+changes.length,'',{label:'Смотреть',fn:inbox});
+  }
   if(!canManage()){
     latestJournal++;loadingDay='';audit=[];journalRows=[];loadedDay='';clearSelected();$('#adminBody').replaceChildren();
-    if(state.tab==='admin'){closeModal('#mEdit');closeModal('#mAtt');closeSheet();go('schedule')}
+    if(state.tab==='admin'&&(!canEdit()||!editorTabs.includes(state.adminTab))){closeModal('#mEdit');closeModal('#mAtt');closeSheet();go('schedule')}
   }
   document.body.classList.remove('locked');
   $('#gate').hidden=true;$('#entryCode').value='';
@@ -317,7 +337,7 @@ async function saveBatch(table,rows){
 function saveRow(table,row){return saveBatch(table,[{...row,revision:editCtx.revision}])}
 async function deleteRows(table,ids){
   if(!isAdmin())return;
-  const rows=db[table].filter(x=>ids.includes(x.id)).map(({id,revision})=>({id,revision}));
+  const rows=(table==='homework'?allHomework:db[table]).filter(x=>ids.includes(x.id)).map(({id,revision})=>({id,revision}));
   if(!rows.length)return;
   const archived=await mutate('archive',{table,rows},clearSelected);
   if(archived)toast('В архиве · '+archived.length,'',{label:'Вернуть',fn:async()=>{
@@ -413,10 +433,6 @@ function memberOptions(){
   return '<option value="">Выбери студента</option>'+members.filter(m=>m.status==='active').map(m=>
     '<option value="'+esc(m.id)+'">'+esc(m.name)+(m.username?' · @'+esc(m.username):' · '+esc(m.id.slice(0,5)))+'</option>').join('');
 }
-async function markAttendance(pair){
-  if(!pairById(pair)||!current(pairById(pair)))return toast('Отметиться можно во время пары','err');
-  if(await mutate('mark',{pair}))toast('Присутствие подтверждено','ok')
-}
 async function addAttendance(){
   const member=$('#attInput').value;
   if(!member)return toast('Выбери студента','err');
@@ -445,6 +461,7 @@ function rosterPanel(){
       (edit?'<div class="member-actions">'+btn('rename','Изменить')+
         (m.status==='pending'||isAdmin()?btn('reissue','Новый код'):'')+
         (isAdmin()&&m.status==='active'?btn('role',m.role==='student'?'Назначить старостой':'Снять роль'):'')+
+        (dailyReady()&&isAdmin()&&m.role==='student'&&m.status==='active'?btn('editor',m.editor?'Снять права редактора':'Сделать редактором'):'')+
         (m.status!=='revoked'?btn('revoke','Отозвать'):'')+'</div>':'')+'</div>';
   }).join('');
   return '<div class="toolbar"><input class="inp" type="search" data-field="roster" placeholder="ФИО или @username">'+
@@ -477,17 +494,17 @@ function inviteCode(r){
 }
 function changeMember(op,id){
   const m=members.find(x=>x.id===id);if(!m)return;
-  const title={role:'Изменить роль?',revoke:'Закрыть доступ?',reissue:'Выдать новый код?'}[op];
-  const msg=op==='role'?'Новая роль · '+roleLabel(m.role==='student'?'starosta':'student'):
+  const title={editor:'Изменить права редактора?',role:'Изменить роль?',revoke:'Закрыть доступ?',reissue:'Выдать новый код?'}[op];
+  const msg=op==='editor'?(m.editor?'Будет доступен только режим студента.':'Можно менять пары, задания, материалы и предметы. Журнал и список группы закрыты.'):op==='role'?'Новая роль · '+roleLabel(m.role==='student'?'starosta':'student'):
     'Старые сеансы и коды перестанут работать. Прогресс сохранится.';
   askConfirm(title,m.name+'. '+msg,'Подтвердить',()=>{
-    mutate(op,{id,version:m.version,role:m.role==='student'?'starosta':'student'},r=>{
+    mutate(op,{id,version:m.version,editor:!m.editor,role:m.role==='student'?'starosta':'student'},r=>{
       if(r.code)inviteCode(r);else toast('Права обновлены','ok')
     });
   })
 }
 function adminSystem(){
-  const verbs={save:'сохранение',archive:'в архив',restore:'восстановление',rename:'изменение',revoke:'отзыв',
+  const verbs={editor:'права редактора',refresh:'запрос обновления',save:'сохранение',archive:'в архив',restore:'восстановление',rename:'изменение',revoke:'отзыв',
     reissue:'перевыпуск',invite:'приглашение',bind:'привязка',role:'смена роли',device:'другое устройство',recovery:'резервный код',
     mark:'отметка',unmark:'снятие',restore_mark:'возврат',telegram:'Telegram'};
   const types={schedule:'Расписание',subjects:'Предметы',materials:'Материалы',homework:'Задания',attendance:'Посещаемость',
@@ -506,7 +523,7 @@ function pairById(id){return db.schedule.find(r=>r.id===id)}
 function entryTitle(x){return x.start+' · '+x.subject}
 function openAttModal(pairId){
   if(!canManage())return;
-  const r=pairById(pairId);if(!r)return;
+  const r=pairById(pairId);if(!canRecord(r))return;
   attPairId=pairId;$('#attSubject').textContent=fdate(r.date)+' · '+r.time_start+' · '+r.subject;
   $('#attInput').innerHTML=memberOptions();openModal('#mAtt');loadJournal(r.date);renderAttList()
 }
@@ -529,13 +546,13 @@ function renderAttendanceHistory(){
   if(!box)return;
   const mine=myMarks.slice()
     .sort((a,b)=>(b.day+b.start).localeCompare(a.day+a.start));
-  const completed=new Set(db.schedule.filter(r=>pairVisible(r) && (r.date<todayISO()||
+  const completed=new Set(db.schedule.filter(r=>lecture(r)&&pairVisible(r) && (r.date<todayISO()||
     (r.date===todayISO()&&toMin(r.time_end)<=nowMin()))).map(r=>r.id));
   const attended=new Set(mine.filter(r=>completed.has(r.pair_id)).map(r=>r.pair_id));
   const rate=$('#attRate');
   if(!online){box.textContent='История доступна при подключении к сети.';return}
-  if(rate)rate.textContent=name&&completed.size?Math.round(attended.size*100/completed.size)+'%':'—';
-  const summary=completed.size?'Завершённые пары с отметкой · '+attended.size+' из '+completed.size:'Завершённых пар пока нет';
+  if(rate)rate.textContent=name&&completed.size?String(attended.size):'—';
+  const summary=completed.size?'Лекций с отметкой · '+attended.size+'. Отсутствие отметки не считается пропуском.':'Завершённых лекций пока нет';
   box.innerHTML=!name?'Укажи имя в профиле, чтобы увидеть историю.':
     '<p class="muted">'+summary+'</p>'+mine.map(a=>'<div class="histitem">'+ic('check',14)+
     '<span style="flex:1;min-width:0">'+esc(entryTitle(a))+'</span><span class="when">'+esc(fdate(a.day))+' · '+esc(a.time)+'</span></div>').join('');
@@ -545,11 +562,11 @@ function showLog(r){
   logFilter.pair=r?r.id:'';logFilter.search='';logFilter.mode='list';go('admin')
 }
 function openAdmin(){
-  if(!canManage())return;
+  if(!canEdit())return;
   if(state.tab==='admin'){go('schedule');return}
-  showLog(null);
+  state.adminTab='schedule';state.adminQ='';go('admin');
 }
-function logPairs(){return pairsOn(logFilter.day)}
+function logPairs(){return pairsOn(logFilter.day).filter(lecture)}
 function pairOptions(){
   const pairs=logPairs(), seen=new Set(pairs.map(r=>r.id));
   const options=pairs.map(r=>[r.id,r.time_start+' · '+r.subject]);
@@ -557,11 +574,11 @@ function pairOptions(){
     if(!seen.has(r.pair_id)){options.push([r.pair_id,entryTitle(r)+' (архив)']);seen.add(r.pair_id)}
   });
   if(!seen.has(logFilter.pair))logFilter.pair='';
-  return '<option value="">Все пары</option>'+options.map(([id,title])=>
+  return '<option value="">Все лекции</option>'+options.map(([id,title])=>
     '<option value="'+esc(id)+'"'+(id===logFilter.pair?' selected':'')+'>'+esc(title)+'</option>').join('')
 }
 function journalPanel(){
-  return '<section id="journal"><div class="card ledger"><div class="ledger-head"><h2>Журнал отметок</h2>'+
+  return '<section id="journal"><div class="card ledger"><div class="ledger-head"><h2>Журнал лекций</h2>'+
     '<button class="btn ghost xs" data-act="export-log" aria-label="Экспорт CSV">'+ic('download',15)+'CSV</button></div>'+
     '<div class="datebar"><button data-act="log-prev" aria-label="День назад">'+ic('left',18)+'</button>'+
     '<label class="input-date">'+ic('calendar',15)+esc(fshort(parseISO(logFilter.day)))+' '+parseISO(logFilter.day).getFullYear()+
@@ -594,7 +611,7 @@ function renderLogItems(){
   let lead=n+' '+(list?plural(n,'отметка','отметки','отметок'):plural(n,'действие','действия','действий'));
   if(list)lead+=' · '+people+' '+plural(people,'студент','студента','студентов');
   $('#logItems').innerHTML='<div class="log-summary"><b>'+lead+'</b>'+
-    (pair&&list&&pair.date<=todayISO()?'<button class="btn sm" data-act="att-open" data-id="'+esc(pair.id)+'">'+ic('plus',14)+'Вручную</button>':
+    (pair&&list&&canRecord(pair)?'<button class="btn sm" data-act="att-open" data-id="'+esc(pair.id)+'">'+ic('plus',14)+'Вручную</button>':
     '<button class="btn ghost sm" data-act="log-copy" aria-label="Скопировать список">'+ic('copy',15)+'Копировать</button>')+'</div>'+
     (n?'<div class="card log-rows">'+rows.map(r=>{
       const ini=r.student.split(/\s+/).slice(0,2).map(w=>w.charAt(0)).join('').toUpperCase();
@@ -652,7 +669,7 @@ function renderChrome(){
   var n=db.homework.filter(h=>isHot(h)&&!isDone(h)).length;
   ['#badge','#badgeDesk'].forEach(function(k){var b=$(k);if(b){b.textContent=n;b.classList.toggle('hide',!n)}});
   updateChrome();
-  var rb=$('#roleBadge');if(rb){rb.textContent=state.role==='admin'?'Администратор':state.role==='starosta'?'Староста':'Гость';rb.className='pill '+(state.role==='student'?'':'info')}
+  var rb=$('#roleBadge');if(rb){rb.textContent=me?.editor?'Редактор':roleLabel(state.role);rb.className='pill '+(state.role==='student'?'':'info')}
   var d=$('#densityBtn');if(d){d.innerHTML=ic(state.density==='compact'?'rowsTight':'rows',17);d.setAttribute('data-painted','1')}
   if(state.tab==='schedule')renderAlerts();
 }
@@ -696,6 +713,8 @@ function renderAlerts(){
   }).join('');
 }
 const palette = {
+  econ27:['#ed9449','#8d4510','#f8bf86'],phys27:['#14b8a6','#047661','#82f3da'],lang:['#0caebe','#066478','#85e7f6'],
+  prob27:['#ae76e5','#7433a7','#e8c2ff'],prog27:['#6488ff','#254ac1','#bdcbff'],
   org:['#3b94ff','#1863bc','#99d3ff'], philosophy:['#9e75ff','#7246c0','#d0b3ff'],
   history:['#eb984a','#99520c','#ffc088'],linal:['#6076ff','#3c54bb','#afc4ff'],
   matan:['#e77091','#9f3159','#ffb5cc'],it:['#3597f5','#1e57a9','#9fd2ff'],
@@ -709,11 +728,11 @@ function plural(n,one,few,many){
   return n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many
 }
 function minsLeft(n){return (n>=60?Math.floor(n/60)+' ч ':'')+(n%60?n%60+' мин':'')}
-function current(r){return r.date===todayISO() && toMin(r.time_start)<=nowMin() && nowMin()<toMin(r.time_end)}
+function current(r){return livePair(r)&&r.date===todayISO() && toMin(r.time_start)<=nowMin() && nowMin()<toMin(r.time_end)}
 function heroClock(){
-  const rows=pairsOn(state.date), today=state.date===todayISO();
+  const rows=pairsOn(state.date).filter(livePair), today=state.date===todayISO();
   const live=rows.find(current), next=rows.find(r=>toMin(r.time_start)>nowMin());
-  let status=rows.length?rows[0].time_start+' – '+rows[rows.length-1].time_end:'Нет занятий';
+  let status=rows.length?rows[0].time_start+' – '+rows[rows.length-1].time_end:'Нет записей';
   let active=false;
   if(today && rows.length){
     if(live){active=true;status='Идёт пара · ещё '+minsLeft(toMin(live.time_end)-nowMin())}
@@ -721,9 +740,9 @@ function heroClock(){
     else status='Занятия закончились';
   }
   $('#skyStatus').innerHTML=(active?'<i class="live-pip"></i>':ic(rows.length?'clock':'sparkle',15))+'<span>'+esc(status)+'</span>';
-  $('#mPairs').textContent=pairsOn(todayISO()).length;
+  $('#mPairs').textContent=pairsOn(todayISO()).filter(livePair).length;
   $('#mDone').textContent=db.homework.filter(isDone).length+'/'+db.homework.length;
-  const exams=db.schedule.filter(r=>r.type==='Экзамен' && r.date>=todayISO() && pairVisible(r)).sort((a,b)=>a.date.localeCompare(b.date));
+  const exams=db.schedule.filter(r=>r.type==='Экзамен' && (r.date>todayISO()||r.date===todayISO()&&r.time_end>localTime()) && pairVisible(r)&&livePair(r)).sort((a,b)=>a.date.localeCompare(b.date));
   $('#mExam').textContent=exams.length?(daysLeft(exams[0].date) || 'Сегодня')+(exams[0].date!==todayISO()?' дн.':''):'—';
 }
 function renderSchedule(){
@@ -732,13 +751,13 @@ function renderSchedule(){
   const sun=new Date(mon);sun.setDate(mon.getDate()+6);
   $('#heroWeekday').textContent=WDL[d.getDay()];
   $('#heroDate').textContent=fdate(state.date);
-  heroClock();
+  heroClock();renderBrief();
   $('#weekRange').textContent=mon.getMonth()===sun.getMonth()?mon.getDate()+' – '+fdate(iso(sun)):weekRange(state.weekOffset);
   $('#weekKind').textContent=weekKind(state.weekOffset);
   grid.innerHTML='';
   for(let i=0;i<7;i++){
     const day=new Date(mon);day.setDate(mon.getDate()+i);
-    const ds=iso(day),rows=pairsOn(ds),n=rows.length;
+    const ds=iso(day),rows=pairsOn(ds).filter(livePair),n=rows.length;
     const b=document.createElement('button');
     b.className='day'+(ds===state.date?' on':'')+(ds===todayISO()?' today':'')+(!n?' off':'');
     b.dataset.act='day-pick';b.dataset.date=ds;b.setAttribute('aria-pressed',String(ds===state.date));
@@ -750,39 +769,46 @@ function renderSchedule(){
   renderDay();
 }
 function renderDay(){
-  const rows=pairsOn(state.date), box=$('#dayList'), today=state.date===todayISO();
+  const rows=pairsOn(state.date), active=rows.filter(livePair), box=$('#dayList'), today=state.date===todayISO();
 
   $('#dayTitle').textContent=today?'Сегодня':(daysLeft(state.date)===1?'Завтра':'Занятия');
-  $('#dayCount').textContent=rows.length?'· '+rows.length+' '+plural(rows.length,'пара','пары','пар'):'';
+  $('#dayCount').textContent=active.length?'· '+active.length+' '+plural(active.length,'пара','пары','пар'):'';
   $('.today-btn').classList.toggle('hide',today);
-  $('#daySpan').classList.toggle('hide',!today||!rows.length);
-  $('#daySpan').innerHTML=rows.length?ic('clock',14)+esc(rows[0].time_start)+' – '+esc(rows[rows.length-1].time_end):'';
+  $('#daySpan').classList.toggle('hide',!today||!active.length);
+  $('#daySpan').innerHTML=active.length?ic('clock',14)+esc(active[0].time_start)+' – '+esc(active[active.length-1].time_end):'';
+  $('#dayShare').hidden=rows.length<2;
   if(!rows.length){
-    const next=db.schedule.filter(r=>r.date>state.date&&pairVisible(r)).sort((a,b)=>a.date.localeCompare(b.date))[0];
-    box.innerHTML=('<div class="empty"><div class="eic">'+ic('sparkle',21)+'</div>В этот день пар нет</div>')+
-      (next?'<button class="btn ghost" data-act="jump-day" data-date="'+esc(next.date)+'">Ближайшая пара · '+fdate(next.date)+ic('right',15)+'</button>':'');
+    const next=db.schedule.filter(r=>r.date>state.date&&pairVisible(r)&&livePair(r)).sort(byStart)[0];
+    const through=db.schedule.reduce((day,r)=>r.date>day?r.date:day,timetable?.report?.through||'');
+    const missing=through&&state.date>through;
+    const message=missing?'На эту дату расписание ещё не загружено':'На этот день занятий в расписании нет';
+    box.innerHTML='<div class="quiet-day">'+ic('calendar',17)+message+'</div>'+
+      (next?'<button class="btn ghost" data-act="jump-day" data-date="'+esc(next.date)+'">К ближайшему занятию · '+fdate(next.date)+ic('right',15)+'</button>':'');
     return
   }
   box.innerHTML=rows.map(r=>{
-    const sid0=sid(r.subject),id=esc(r.id),live=current(r),manage=canManage(), n=attFor(r.id).length;
-    const marked=myMarks.filter(x=>x.pair_id===r.id).some(x=>x.member_id===me?.id);
+    const sid0=sid(r.subject),id=esc(r.id),live=current(r), n=attFor(r.id).length;
+    const before=active[active.indexOf(r)-1];
+    const gap=before?toMin(r.time_start)-toMin(before.time_end):0;
+    const marked=lecture(r)&&myMarks.filter(x=>x.pair_id===r.id).some(x=>x.member_id===me?.id);
     const length=Math.max(1,toMin(r.time_end)-toMin(r.time_start));
     const pct=Math.round(clamp((nowMin()-toMin(r.time_start))/length,0,1)*100);
     const types={'Экзамен':'Экз.','Коллоквиум':'Колл.','Доп. ПЗ':'Доп.'};
     const tags='<span class="tag">'+esc(types[r.type]||r.type)+'</span>';
     let controls='';
-    if(today){
-      if(marked)controls='<button disabled class="btn sm marked">'+ic('verify',16)+'Вы отмечены</button>';
-      else if(live)controls='<button class="btn sm" data-act="att-mark" data-id="'+id+'">'+ic('verify',16)+'Я на паре</button>';
-      else if(toMin(r.time_start)>nowMin())controls='<button class="btn sm waiting" data-act="pair-open" data-id="'+id+'">'+ic('book',16)+'Что подготовить</button>';
-      else controls='<span class="timeleft">'+ic('clock',14)+'Пара завершена</span>';
+    if(livePair(r)){
+      if(marked)controls='<span class="timeleft">'+ic('verify',15)+'Отметка в журнале</span>';
+      else if(today&&toMin(r.time_end)<=nowMin())controls='<span class="timeleft">Завершено</span>';
+      else if(today&&['ПЗ','ЛР'].includes(r.type))controls='<span class="timeleft">Отмечает преподаватель</span>';
     }
-    if(manage && state.date<=todayISO())controls+='<button class="btn sm people ghost" data-act="att-open" data-id="'+id+'" aria-label="Управлять списком">'+ic('users',15)+n+'</button>';
-    return '<article tabindex="0" class="pair'+(live?' live':'')+'" style="'+ink(sid0)+'" data-act="pair-open" data-id="'+id+'">'+
+    if(canRecord(r))controls+='<button class="btn sm ghost" data-act="att-open" data-id="'+id+'">'+ic('users',15)+'Журнал · '+n+'</button>';
+    return '<article tabindex="0" class="pair'+(live?' live':'')+(!livePair(r)?' cancelled':'')+'" style="'+ink(sid0)+'" data-act="pair-open" data-id="'+id+'">'+
       '<div class="time"><b>'+esc(r.time_start)+'</b><i>'+esc(r.time_end)+'</i>'+tags+'</div>'+
-      '<div class="body"><span class="arrow">'+ic('right',17)+'</span><h3>'+esc(r.subject)+'</h3>'+
+      '<div class="body"><span class="arrow">'+ic('right',17)+'</span><h3>'+esc(r.subject)+(r.subgroup?' · '+esc(r.subgroup):'')+'</h3>'+
       '<div class="meta"><span class="room">'+ic('map',14)+esc(r.room||'Аудитория уточняется')+'</span>'+
       (r.teacher?'<span>'+ic('person',14)+esc(r.teacher)+'</span>':'')+'</div>'+
+      (gap>=60?'<span class="class-gap">'+ic('clock',14)+'Окно перед парой · '+minsLeft(gap).trim()+'</span>':'')+
+      statusStrip(r)+topics(r)+
       (r.note?'<div class="note">'+ic('info',14)+'<span>'+esc(r.note)+'</span></div>':'')+
       (live?'<div class="runway" role="progressbar" aria-label="Прошло времени на паре" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>':'')+
       (controls?'<div class="attrow">'+controls+'</div>':'')+'</div></article>';
@@ -810,11 +836,13 @@ function bindCalendar(){
   calendar.addEventListener('click',e=>{if(swiped){e.stopPropagation();swiped=false}},true);
 }
 function teachersFor(subject){
-  return [...new Set(db.schedule.filter(pair=>sid(pair.subject)===subject.id).map(pair=>pair.teacher).filter(Boolean))].join(' · ');
+  const all=db.schedule.filter(pair=>pairVisible(pair)&&livePair(pair)&&sid(pair.subject)===subject.id);
+  const upcoming=all.filter(pair=>pair.date>=todayISO());
+  return [...new Set((upcoming.length?upcoming:all).map(pair=>pair.teacher).filter(Boolean))].join(' · ');
 }
 function subjectCard(s){
   const files=db.materials.filter(m=>m.subject===s.id).length;
-  const next=db.schedule.find(p=>p.date>=todayISO()&&pairVisible(p)&&sid(p.subject)===s.id);
+  const next=mainPair(db.schedule.filter(p=>pairVisible(p)&&sid(p.subject)===s.id),todayISO(),localTime());
   const pinned=state.pinsSubject.has(s.id);
   return '<article class="subj catalog" tabindex="0" style="'+ink(s.id)+'" data-act="subject-open" data-id="'+esc(s.id)+'">'+
     '<div class="catalog-head"><span class="monogram">'+esc(code(s.id)==='··'?s.name.slice(0,2).toUpperCase():code(s.id))+'</span>'+
@@ -857,12 +885,12 @@ function taskMatch(h,f){
 function taskCard(h){
   const done=isDone(h),pinned=state.pinsTask.has(h.id);
   const d=daysLeft(h.deadline),hot=!done&&(h.urgent||d!==null&&d<1);
-  const due=done?'Выполнено':d===null?'Без срока':d===0?'Сегодня':d===1?'Завтра':(d<0?'До ':'')+fdate(h.deadline);
+  const due=done?'Закрыто':d===null?'Без срока':d===0?'Сегодня':d===1?'Завтра':(d<0?'До ':'')+fdate(h.deadline);
   return '<article class="task checklist'+(done?' done':'')+'" tabindex="0" data-act="task-open" data-id="'+esc(h.id)+'">'+
     '<button class="check-task" data-act="task-check" data-id="'+esc(h.id)+'" aria-pressed="'+done+'" aria-label="'+
     (done?'Вернуть в работу':'Выполнить')+'"><i>'+(done?ic('check',16):'')+'</i></button>'+
-    '<div class="task-content"><small>'+esc(subjectName(h.subject))+'</small><p class="clamp2">'+esc(h.text)+'</p>'+
-    '<div class="due'+(hot?' late':'')+'">'+ic(done?'check':'calendar',13)+esc(due)+
+    '<div class="task-content"><small>'+esc([subjectName(h.subject),h.subgroup].filter(Boolean).join(' · '))+'</small><p class="clamp2">'+esc(h.text)+'</p>'+
+    '<div class="due'+(hot?' late':'')+'">'+ic(done?'check':'calendar',13)+esc(due)+(!done&&taskStage(h)!=='active'?' · '+esc(stages[taskStage(h)]):'')+
     (h.urgent&&!done?' · Высокий приоритет':'')+'</div></div>'+
     '<button class="pinbtn'+(pinned?' on':'')+'" data-act="pin-task" data-id="'+esc(h.id)+'" aria-label="Закрепить">'+ic('pin',15)+'</button></article>';
 }
@@ -924,24 +952,28 @@ function renderTasks(){
   if(!list.length){g.innerHTML='';f.innerHTML='<div class="empty"><div class="eic">'+ic('tasks',20)+'</div>Здесь пусто. Смените фильтр или добавьте задание в админ-панели.</div>'}
 }
 function renderSession(){
-  const dates=db.schedule.filter(r=>pairVisible(r)&&['Экзамен','Зачёт'].includes(r.type)).map(r=>({d:r.date,s:sid(r.subject)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
+  renderDebts();
+  const dates=db.schedule.filter(r=>pairVisible(r)&&livePair(r)&&['Экзамен','Зачёт','Консультация','Пересдача'].includes(r.type)).map(r=>({id:r.id,type:r.type,end:r.time_end,d:r.date,s:sid(r.subject)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
   var sorted=SESSION_EVENTS.filter(x=>!dates.some(y=>x.s===y.s&&(x.d===y.d||!x.d))).concat(dates).sort(function(a,b){return (a.d||'9999').localeCompare(b.d||'9999')});
-  var next=null;sorted.forEach(function(e){if(!next&&e.n.indexOf('Экзамен')>=0&&e.d>=todayISO())next=e});
+  var next=null;sorted.forEach(function(e){if(!next&&(e.type==='Экзамен'||/^Экзамен/.test(e.n))&&(e.d>todayISO()||e.d===todayISO()&&(!e.end||e.end>localTime())))next=e});
   var doneS=db.subjects.filter(s=>state.passed.has(s.id)).length,totS=db.subjects.length,pctS=totS?doneS/totS:0;
   $('#sessionRing').innerHTML=ringHTML(pctS,'сдано',doneS+'/'+totS,'#0B57A4',64);
-  $('#sessionTitle').textContent=next?('Следующий экзамен · '+fdate(next.d)):'Все экзамены позади';
+  $('#sessionTitle').textContent=next?('Следующий экзамен · '+fdate(next.d)):dates.some(e=>e.type==='Экзамен')?'Ближайших экзаменов нет':'Расписание экзаменов уточняется';
   $('#sessionSub').textContent=(next?(subjectName(next.s)+' · осталось '+Math.max(0,daysLeft(next.d))+' дн. · '):'')+'сдано предметов: '+doneS+' из '+totS;
+  sorted.sort((a,b)=>Number(!!a.d&&a.d<todayISO())-Number(!!b.d&&b.d<todayISO()));
   $('#sessionList').innerHTML=sorted.map(function(e){
     var label='скоро',cls='',past=false;
-    if(e.d&&e.d<todayISO()){label='прошло';past=true} else if(e.n.indexOf('Экзамен')>=0){label='экзамен';cls='exam'}
+    if(e.d&&(e.d<todayISO()||e.d===todayISO()&&e.end&&e.end<=localTime())){label='прошло';past=true} else if(e.n.indexOf('Экзамен')>=0){label='экзамен';cls='exam'}
     else if(!e.d)label='дата уточняется';
     
     else if(e.d===todayISO()){label='сегодня';cls='credit'}
     else if(daysLeft(e.d)<=7)cls='colloq';
     var dd=e.d?parseISO(e.d):null;
-    return '<div class="tlitem'+(past?' past':'')+'" style="'+scv(e.s)+'"><div class="tlcard">'+
+    const act=e.id?'pair-open':db.subjects.some(s=>s.id===e.s)?'subject-open':'';
+    const tag=act?'button':'div';
+    return '<div class="tlitem'+(past?' past':'')+'" style="'+scv(e.s)+'"><'+tag+(act?' data-act="'+act+'" data-id="'+esc(e.id||e.s)+'"':'')+' class="tlcard">'+
     '<div class="dt"><b class="mono">'+(dd?dd.getDate():'—')+'</b><span>'+(dd?MS[dd.getMonth()]:'дата')+'</span></div>'+
-    '<div class="info"><span class="tag '+cls+'">'+label+'</span><h3>'+esc(subjectName(e.s))+'</h3><p>'+esc(e.n)+'</p></div></div></div>';
+    '<div class="info"><span class="tag '+cls+'">'+label+'</span><h3>'+esc(subjectName(e.s))+'</h3><p>'+esc(e.n)+'</p></div>'+(act?ic('right',15):'')+'</'+tag+'></div>';
   }).join('');
 }
 var MAT_LABELS={'Домашнее задание':'ДЗ','К сессии / Билеты':'К сессии','Конспект / С пары':'Конспекты'};
@@ -990,7 +1022,7 @@ function renderProfile(){
   var nm=myName();
   var ini=(nm||'?').split(/ +/).slice(0,2).map(function(w){return w.charAt(0)||''}).join('').toUpperCase()||'?';
   var tot=db.subjects.length,dn=db.subjects.filter(s=>state.passed.has(s.id)).length,pct=tot?Math.round(100*dn/tot):0;
-  var rows=pairsOn(todayISO()),m=nowMin(),cur=null,next=null;
+  var rows=pairsOn(todayISO()).filter(livePair),m=nowMin(),cur=null,next=null;
   rows.forEach(function(r){
     if(toMin(r.time_start)<=m&&toMin(r.time_end)>m&&!cur)cur=r;
     if(toMin(r.time_start)>m&&!next)next=r;
@@ -1002,10 +1034,10 @@ function renderProfile(){
   const syncNote='<span id="profileSync" class="pill info">'+esc(syncLabel())+'</span>';
   $('#profileBody').innerHTML=widget+
   '<div class="idcard"><div class="avatar">'+esc(ini)+'</div><div><b>'+esc(nm||'Имя не указано')+'</b><span>'+esc(me?.group)+' · МАИ</span><div style="margin-top:6px">'+syncNote+'</div></div></div>'+
-  profileControls()+
+  englishPicker()+profileControls()+
   '<div class="stats"><div class="stat"><b style="color:var(--green)">'+dn+'</b><span>сдано предметов</span></div>'+
   '<div class="stat"><b style="color:var(--mai)">'+(tot-dn)+'</b><span>осталось</span></div>'+
-  '<div class="stat"><b style="color:var(--tx)" id="attRate">—</b><span>посещаемость</span></div></div>'+
+  '<div class="stat"><b style="color:var(--tx)" id="attRate">—</b><span>лекций с отметкой</span></div></div>'+
   '<div class="card"><div class="ct"><span class="ci">'+ic('chart',14)+'</span>Прогресс сессии</div>'+
   '<div class="prog"><i style="width:'+pct+'%"></i></div><div style="font-size:12px;color:var(--tx2);margin-top:8px">'+pct+'% предметов отмечено как сданные (автомат / зачёт)</div></div>'+
   '<div class="card"><div class="ct"><span class="ci">'+ic('trophy',14)+'</span>Баллы и заметки по предметам</div>'+
@@ -1019,11 +1051,13 @@ function renderProfile(){
   '<div class="scrollbox" id="attHistory" style="max-height:240px"></div></div>';
   renderAttendanceHistory();
 }
+const editorTabs=['schedule','tasks','subjects','materials'];
 var ADMIN_TABS=[['journal','Журнал'],['members','Группа'],['schedule','Расписание'],['tasks','Задания'],['subjects','Предметы'],['materials','Материалы'],['system','Система']];
 function renderAdmin(){
   var box=$('#adminBody');
-  if(!canManage()){box.innerHTML="";return}
-  var h='<div class="subtabs">'+ADMIN_TABS.map(function(t){
+  if(!canEdit()){box.innerHTML='';return}
+  if(!canManage()&&!editorTabs.includes(state.adminTab))state.adminTab='schedule';
+  var h='<div class="subtabs">'+ADMIN_TABS.filter(t=>canManage()||editorTabs.includes(t[0])).map(function(t){
     return '<button class="subtab'+(state.adminTab===t[0]?' on':'')+'" data-act="admin-tab" data-t="'+t[0]+'">'+t[1]+'</button>';
   }).join('')+'</div>';
   if(state.adminTab==='journal'){box.innerHTML=h+journalPanel();renderLogItems();loadJournal(logFilter.day);return}
@@ -1032,6 +1066,7 @@ function renderAdmin(){
   var kind=state.adminTab==='schedule'?'pair':state.adminTab==='tasks'?'task':state.adminTab==='subjects'?'subject':'material';
   h+='<div class="toolbar"><input class="inp" data-field="admin-search" placeholder="Поиск в списке…" value="'+esc(state.adminQ)+'" style="flex:1">'+
      '<button class="btn sm" data-act="edit-new" data-kind="'+kind+'" style="flex:none">'+ic('plus',13)+'Добавить</button></div>';
+  if(state.adminTab==='schedule'&&canManage())h+=feedPanel();
   h+=adminListBody();
   box.innerHTML=h;paintIcons(box);bindDrag();positionSubtab();
 }
@@ -1053,7 +1088,7 @@ function adminListBody(){
     }).join(''):'<tr><td colspan="7"><div class="empty">Ничего не найдено</div></td></tr>';
     h+='</tbody></table></div>';
   } else if(state.adminTab==='tasks'){
-    var hs=db.homework.filter(function(h){return !q||(h.text+' '+subjectName(h.subject)).toLowerCase().indexOf(q)>=0});
+    var hs=allHomework.filter(function(h){return !q||(h.text+' '+subjectName(h.subject)).toLowerCase().indexOf(q)>=0});
     var o=state.order;if(o.length)hs.sort(function(a,b){var x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
     h+='<div class="bulkbar"><input type="checkbox" data-field="sel-all" data-kind="homework"'+(hs.length&&state.selHomework.size===hs.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selHomework.size+' из '+hs.length+' · порядок тяните за ⠿ или стрелками</span>'+
     (isA&&state.selHomework.size?'<button class="btn danger xs" data-act="bulk-delete" data-kind="homework">'+ic('trash',11)+'Удалить</button>':'')+'</div>';
@@ -1130,26 +1165,26 @@ function subjectOptions(sel){
   return db.subjects.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>'}).join('');
 }
 function openEdit(kind,id){
-  if(!canManage())return;
+  if(!canEdit())return;
   editing=false;$('#formError').hidden=true;
   editCtx={kind:kind,id:id||''};
   const table=({pair:'schedule',subject:'subjects',task:'homework',material:'materials'})[kind];
-  editCtx.revision=db[table]?.find(r=>r.id===id)?.revision||0;
+  editCtx.revision=(table==='homework'?allHomework:db[table])?.find(r=>r.id===id)?.revision||0;
   var body='',title='',lead='';
   if(kind==='pair'){
     var r=null;db.schedule.forEach(function(x){if(x.id===id)r=x});
     title=r?'Изменить пару':'Новая пара';lead='Расписание группы. Поля «числитель/знаменатель» скрывают пару на чужой неделе.';
     body='<div class="row"><div class="field" style="flex:1"><label>Дата</label><input class="inp" type="date" id="fDate" value="'+esc(r?r.date:todayISO())+'"></div>'+
-    '<div class="field" style="flex:1"><label>Тип</label><select class="inp" id="fType">'+['ЛК','ПЗ','ЛР','Экзамен','Зачёт','Коллоквиум','Доп. ПЗ'].map(function(t){return '<option'+(r&&r.type===t?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div></div>'+
+    '<div class="field" style="flex:1"><label>Тип</label><select class="inp" id="fType">'+[...new Set(['ЛК','ПЗ','ЛР','Экзамен','Зачёт','Коллоквиум','Доп. ПЗ','Пересдача','Консультация',r?.type].filter(Boolean))].map(function(t){return '<option'+(r&&r.type===t?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></div></div>'+
     '<div class="row"><div class="field" style="flex:1"><label>Начало</label><input class="inp" type="time" id="fStart" value="'+esc(r?r.time_start:'09:00')+'"></div>'+
     '<div class="field" style="flex:1"><label>Конец</label><input class="inp" type="time" id="fEnd" value="'+esc(r?r.time_end:'10:30')+'"></div></div>'+
     '<div class="field"><label>Предмет</label><input class="inp" id="fSubject" list="fSubjectHints" value="'+esc(r?r.subject:'')+'" placeholder="Математический анализ"><datalist id="fSubjectHints">'+db.subjects.map(function(s){return '<option value="'+esc(s.name)+'"></option>'}).join('')+'<option value="Иностранный язык"></option></datalist></div>'+
-    '<div class="field"><label>Преподаватель</label><input class="inp" id="fTeacher" value="'+esc(r?r.teacher:'')+'" maxlength="90" placeholder="Имя и фамилия"></div>'+
+    '<div class="field"><label>Преподаватель</label><input class="inp" id="fTeacher" value="'+esc(r?r.teacher:'')+'" maxlength="450" placeholder="Имя и фамилия"></div>'+
     '<div class="field"><label>Аудитория</label><input class="inp" id="fRoom" value="'+esc(r?r.room:'')+'" placeholder="Орш. В-101"></div>'+
     '<div class="field"><label>Примечание</label><input class="inp" id="fNote" value="'+esc(r?r.note:'')+'" placeholder="Необязательно"></div>'+
     '<div class="field"><label>Неделя</label><select class="inp" id="fWeek"><option value="both"'+(!r||r.w==='both'?' selected':'')+'>Обе недели</option><option value="num"'+(r&&r.w==='num'?' selected':'')+'>Только числитель</option><option value="den"'+(r&&r.w==='den'?' selected':'')+'>Только знаменатель</option></select></div>';
   } else if(kind==='task'){
-    var t=null;db.homework.forEach(function(x){if(x.id===id)t=x});
+    var t=null;allHomework.forEach(function(x){if(x.id===id)t=x});
     title=t?'Изменить задание':'Новое задание';lead='Текст задания виден всей группе.';
     body='<div class="field"><label>Предмет</label><select class="inp" id="fSubject">'+subjectOptions(t?t.subject:'')+'</select></div>'+
     '<div class="field"><label>Что сделать</label><textarea class="inp" id="fText" rows="5" placeholder="Опишите задание">'+esc(t?t.text:'')+'</textarea></div>'+
@@ -1177,24 +1212,32 @@ function openEdit(kind,id){
     '<div class="field"><label>Фото с пары (необязательно)</label><input class="inp" type="file" id="fFiles" accept="image/*" multiple style="padding:9px;height:auto"></div>'+
     '<div class="prog"><i id="upBar" style="width:0"></i></div><div style="font-size:11.5px;color:var(--tx2)" id="upStatus">До 5 фотографий. Сжатие перед загрузкой.</div>';
   }
+  if(dailyReady()&&kind==='pair')body+=briefFields(r);
+  if(dailyReady()&&kind==='task')body+=groupInput(t?.subgroup);
   if(kind==='material')body+='<label class="field">Текст материала<textarea id="fBody" class="inp" placeholder="Вместо ссылки можно оставить текст">'+esc(m?.body||'')+'</textarea></label>';
-  $('#editTitle').textContent=title;$('#editLead').textContent=lead;$('#editBody').innerHTML=body;
+  $('#editTitle').textContent=title;$('#editLead').textContent=lead;$('#editBody').innerHTML=body;setGroupField();
   openModal('#mEdit');
   setTimeout(function(){var f=$('#editBody input,#editBody textarea,#editBody select');if(f&&window.innerWidth>=1080)f.focus()},120);
 }
 function fv(id){var e=$('#'+id);return e?e.value:''}
 function saveEdit(){
+  if(editCtx.kind==='debt'){saveDebt(false);return}
   if(editCtx.kind==='member'){saveMember();return}
   var k=editCtx.kind;
   if(k==='pair'){
     var row={id:editCtx.id||uid('sc'),date:fv('fDate'),time_start:fv('fStart')||'09:00',time_end:fv('fEnd')||'10:30',
       type:fv('fType')||'ПЗ',subject:fv('fSubject').trim(),teacher:fv('fTeacher').trim(),room:fv('fRoom').trim(),note:fv('fNote').trim(),w:fv('fWeek')||'both'};
+    if(dailyReady()){
+      Object.assign(row,{teacher_status:fv('fStatus'),plan:fv('fPlan').trim(),questions:fv('fQuestions').trim(),source_link:fv('fSource').trim(),subgroup:sid(row.subject)==='lang'?fv('fSubgroup').trim():''});
+      if(row.source_link&&!/^https:\/\/t\.me\/[A-Za-z0-9_+/-]+(?:\?\S*)?$/.test(row.source_link))return toast('Вставь ссылку на сообщение вида https://t.me/…','err');
+    }
     if(toMin(row.time_start)>=toMin(row.time_end)){toast('Конец пары должен быть позже начала','err');return}
     if(!row.date||!row.subject){toast('Нужны дата и предмет','err');return}
     saveRow('schedule',row).then(function(ok){if(ok){closeModal('#mEdit');toast('Пара сохранена','ok')}});
   } else if(k==='task'){
     var u=$('#fUrgent');
     var t={id:editCtx.id||uid('hw'),subject:fv('fSubject'),text:fv('fText').trim(),deadline:fv('fDeadline'),urgent:u?u.checked:false};
+    if(dailyReady())t.subgroup=t.subject==='lang'?fv('fSubgroup').trim():'';
     if(!t.text){toast('Введите текст задания','err');return}
     saveRow('homework',t).then(function(ok){if(ok){closeModal('#mEdit');toast('Задание сохранено','ok')}});
   } else if(k==='subject'){
@@ -1272,8 +1315,8 @@ function syncScrim(){
   var any=$('#sheet').classList.contains('on')||$$('.modal.on').length>0;
   $('#scrim').classList.toggle('on',any);tgBack();
 }
-function openSheet(title,html){$('#sheetTitle').textContent=title;$('#sheetBody').innerHTML=html;$('#sheetBody').scrollTop=0;$('#sheet').classList.add('on');syncScrim();paintIcons($('#sheetBody'))}
-function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBody').replaceChildren();syncScrim()}
+function openSheet(title,html){delete $('#sheetBody').dataset.pair;$('#sheetTitle').textContent=title;$('#sheetBody').innerHTML=html;$('#sheetBody').scrollTop=0;$('#sheet').classList.add('on');syncScrim();paintIcons($('#sheetBody'))}
+function closeSheet(){pendingFile=null;delete $('#sheetBody').dataset.pair;$('#sheet').classList.remove('on');$('#sheetBody').replaceChildren();syncScrim()}
 function openModal(s){if(s==='#mEdit'){editing=false;$('#editSaveBtn').disabled=false;}$(s).classList.add('on');const mb=$('.mb',$(s));if(mb)mb.scrollTop=0;syncScrim()}
 function closeModal(s){$(s).classList.remove('on');syncScrim()}
 function tgBack(){
@@ -1287,35 +1330,359 @@ function block(icon,title,text){
   return '<div class="card"><div class="ct"><span class="ci">'+ic(icon,14)+'</span>'+esc(title)+'</div>'+
   '<div class="pre" style="font-size:13px;color:var(--tx2);line-height:1.6;overflow-wrap:anywhere">'+esc(text||'—')+'</div></div>';
 }
+function dailyReady(){return !!me&&Object.hasOwn(me,'editor')}
+function canRecord(r){
+  return !!r&&canManage()&&online&&lecture(r)&&(r.date<todayISO()||r.date===todayISO()&&r.time_start<=localTime());
+}
+function dateAfter(ds,n=1){
+  const d=parseISO(ds);d.setDate(d.getDate()+n);return iso(d);
+}
+function schoolStamp(value){
+  if(!value)return '';
+  const d=new Date(value);
+  return Number.isNaN(+d)?'':d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function whoUpdated(r){
+  const names={admin:'Администратор',editor:'Редактор',starosta:'Староста',feed:r.origin==='lk'?'ЛК МАИ':'Календарь'};
+  return [names[r.updated_by_role],schoolStamp(r.updated_at)].filter(Boolean).join(' · ');
+}
+function statusLabel(r){
+  return teacherStates[r.teacher_status]||teacherStates.unknown;
+}
+function statusStrip(r){
+  const changed=r.previous_room&&r.room&&r.previous_room!==r.room;
+  const show=changed||r.teacher_status&&r.teacher_status!=='unknown';
+  return (changed?'<span class="room-change">'+ic('map',14)+'Смена аудитории · '+esc(r.previous_room)+' → '+esc(r.room)+'</span>':'')+
+    (show?'<div class="state-line" data-tone="'+esc(r.teacher_status||'unknown')+'">'+
+      (r.teacher_status&&r.teacher_status!=='unknown'?'<b>'+esc(statusLabel(r))+'</b>':'')+
+      '<small>'+esc(whoUpdated(r))+'</small></div>':'');
+}
+function topics(r){
+  const line=(name,value)=>value?'<p><b>'+name+'</b> '+esc(value)+'</p>':'';
+  return r.plan||r.questions?'<div class="topics">'+line('На паре',r.plan)+line('Могут спросить',r.questions)+'</div>':'';
+}
+function renderBrief(){
+  const today=todayISO(),chosen=state.date,tomorrow=dateAfter(today);
+  $('#dayNow').setAttribute('aria-pressed',String(chosen===today));
+  $('#dayNext').setAttribute('aria-pressed',String(chosen===tomorrow));
+  const box=$('#brief'), rows=pairsOn(chosen).filter(livePair);
+  const term=termInfo();
+  const target=chosen===today?mainPair(db.schedule.filter(pairVisible),today,localTime()):rows[0];
+  const debts=openDebts();
+  const due=db.homework.filter(h=>!isDone(h)&&h.deadline&&h.deadline>=today&&h.deadline<=tomorrow);
+  let html='';
+  if(target){
+    const t=target, id=esc(t.id), isExam=['Экзамен','Зачёт'].includes(t.type);
+    const later=t.date!==chosen, live=current(t);
+    const when=later?(t.date===tomorrow?'Завтра':fdate(t.date)):live?'Сейчас':chosen===today?'Дальше':chosen===tomorrow?'Завтра':'Начало дня';
+    const label=isExam?t.type:(t.type==='ЛК'?'Лекция':t.type==='ЛР'?'Лабораторная':t.type==='ПЗ'?'Практика':t.type);
+    const stateText=t.teacher_status&&t.teacher_status!=='unknown'?statusLabel(t):'По расписанию';
+    html='<div class="day-focus"><button class="focus-open" data-act="pair-open" data-id="'+id+'">'+
+      '<span class="focus-time"><span>'+esc(when)+' · '+esc(label)+'</span><b>'+esc(t.time_start)+' – '+esc(t.time_end)+'</b></span>'+
+      '<strong>'+esc(t.subject)+'</strong><span class="destination">'+ic('map',19)+esc(t.room||'Аудитория уточняется')+'</span>'+
+      '<span class="focus-state">'+esc(t.subgroup?t.subgroup+' · ':'')+esc(stateText)+
+      (t.previous_room&&t.room!==t.previous_room?' · раньше '+esc(t.previous_room):'')+
+      (t.teacher_status&&t.teacher_status!=='unknown'?' · '+esc(schoolStamp(t.updated_at)):'')+'</span></button>'+
+      '<div class="focus-actions"><button data-act="pair-open" data-id="'+id+'">'+ic('book',15)+
+      (isExam?'К сессии':'Что подготовить')+'</button><button data-act="share-pair" data-id="'+id+'" aria-label="Скопировать сведения о паре">'+ic('copy',15)+'В чат</button>'+
+      (canEdit()?'<button data-act="edit-open" data-kind="pair" data-id="'+id+'" aria-label="Обновить информацию о паре">'+ic('pencil',17)+'</button>':'')+
+      '</div></div>';
+  }
+  if(chosen===today||chosen===tomorrow){
+    if(term&&term.first>chosen)html+=termButton(term);
+    const action=(act,tab,label,icon)=>'<button data-act="'+act+'" data-tab="'+tab+'">'+ic(icon,15)+esc(label)+ic('right',13)+'</button>';
+    const getReady=db.homework.filter(h=>!isDone(h)&&pairsOn(tomorrow).some(r=>livePair(r)&&sid(r.subject)===h.subject)&&(!h.deadline||h.deadline<=tomorrow));
+    if(due.length||debts.length||getReady.length){
+      html+='<div class="brief-links">'+(due.length||getReady.length?action('prep-next','tasks','На сегодня и завтра · '+new Set([...due,...getReady].map(x=>x.id)).size,'tasks'):'')+
+        (debts.length?action('nav','session','Мои долги · '+debts.length,'target'):'')+'</div>';
+    }
+  }
+  if(box.dataset.date!==chosen||!box.contains(document.activeElement)){
+    if(box.innerHTML!==html)box.innerHTML=html;
+    box.dataset.date=chosen;
+  }
+  renderFeedLine(term);
+}
+function shareDay(){
+  const rows=pairsOn(state.date);
+  if(!rows.length)return;
+  const lines=rows.map(r=>[
+    r.time_start+'–'+r.time_end, r.type, r.subject, r.subgroup, r.room||'Аудитория уточняется',
+    r.teacher_status&&r.teacher_status!=='unknown'?statusLabel(r):''
+  ].filter(Boolean).join(' · '));
+  const title=fdate(state.date)+' · '+WDL[parseISO(state.date).getDay()];
+  copyText([title,...lines].join(NL)).then(ok=>{if(ok)toast('Расписание дня скопировано','ok')});
+}
+function sharePair(id){
+  const r=pairById(id);if(!r)return;
+  const info=[fdate(r.date)+' · '+r.time_start+'–'+r.time_end+' · '+r.type,
+    r.subject+(r.subgroup?' · '+r.subgroup:''),r.room?'Аудитория '+r.room:'Аудитория уточняется',r.teacher,
+    statusLabel(r),r.plan&&'На паре — '+r.plan,r.questions&&'Могут спросить — '+r.questions,r.note,r.source_link].filter(Boolean).join(NL);
+  copyText(info).then(ok=>{if(ok)toast('Скопировано. Вставь в чат группы','ok')});
+}
+function quickStatus(id,value,revision){
+  const r=pairById(id);
+  if(!r||!canEdit()||!Object.hasOwn(teacherStates,value))return;
+  if(r.revision!==revision){openPairSheet(id);return toast('Пару уже изменили. Проверь обновление','err')}
+  const save=async()=>{
+    if(await mutate('save',{table:'schedule',rows:[{...r,teacher_status:value}]})){
+      if($('#sheet').classList.contains('on'))openPairSheet(r.id);
+      toast('Статус обновлён для группы','ok');
+    }
+  };
+  if(['cancelled','absent'].includes(value))askConfirm(statusLabel({...r,teacher_status:value})+'?',fdate(r.date)+' · '+r.subject+'. Статус увидит группа.','Подтвердить',save);
+  else save();
+}
+function prepItems(items){
+  return items.map(h=>'<button class="prep-line" data-act="task-open" data-id="'+esc(h.id)+'">'+ic('tasks',17)+'<span>'+
+    esc(h.text)+'<small>'+esc([subjectName(h.subject),h.subgroup,stages[taskStage(h)],h.deadline&&'до '+fdate(h.deadline)].filter(Boolean).join(' · '))+'</small></span>'+ic('right',15)+'</button>').join('');
+}
+function prepTomorrow(){
+  const day=dateAfter(todayISO()),rows=pairsOn(day).filter(livePair);
+  const pending=db.homework.filter(h=>!isDone(h)&&((h.deadline&&h.deadline>=todayISO()&&h.deadline<=day)||
+    (rows.some(r=>sid(r.subject)===h.subject)&&(!h.deadline||h.deadline<=day))));
+  openSheet('На завтра · '+fdate(day),'<div class="card"><div class="ct">Ближайшие задания</div>'+prepItems(pending)+'</div>'+
+    rows.map(r=>'<button class="prep-line" data-act="pair-open" data-id="'+esc(r.id)+'"><span>'+esc(r.time_start+' · '+r.subject)+
+      '<small>'+esc(r.room||'Аудитория уточняется')+'</small>'+topics(r)+'</span>'+ic('right',15)+'</button>').join(''));
+}
+function materialRow(m){
+  const label=esc(m.caption||m.category||'Материал');
+  if(m.kind==='photo')return '<button class="prep-line" data-act="brief-photo" data-id="'+esc(m.id)+'">'+ic('camera',17)+label+'</button>';
+  if(safeLink(m.url))return '<a class="prep-line" href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">'+ic('link',17)+label+'</a>';
+  if(m.body)return '<button class="prep-line" data-act="material-open" data-id="'+esc(m.id)+'">'+ic('book',17)+label+'</button>';
+  return '<p class="muted">'+label+' · нет ссылки</p>';
+}
 function openPairSheet(id){
-  var r=null;db.schedule.forEach(function(x){if(x.id===id)r=x});if(!r)return;
-  var s=sid(r.subject);
-  const prep=db.homework.filter(h=>h.subject===s&&!isDone(h)).map(h=>
-    '<button class="histitem" style="text-align:left" data-act="task-open" data-id="'+esc(h.id)+'">'+ic('tasks',17)+'<span>'+esc(h.text)+(h.deadline?' · до '+esc(fdate(h.deadline)):'')+'</span></button>').join('');
-  const notes=db.materials.filter(m=>m.subject===s&&m.body).map(m=>
-    '<button class="histitem" data-act="material-open" data-id="'+esc(m.id)+'">'+ic('book',17)+esc(m.caption)+'</button>').join('');
-  const prepare='<div class="card"><div class="ct">К занятию</div>'+(prep+notes||'<p class="muted">Открытых заданий и конспектов нет.</p>')+'</div>';
-  openSheet(r.subject,block('clock',r.time_start+'–'+r.time_end+' · '+r.type,L(fdate(r.date)+' ('+WDL[parseISO(r.date).getDay()]+')',r.teacher||'—',r.room||'—'))+
-  prepare+(r.note?'<div class="note">'+ic('info',13)+'<span>'+esc(r.note)+'</span></div>':'')+
-  (r.w&&r.w!=='both'?'<div><span class="pill info">'+(r.w==='num'?'Только числитель':'Только знаменатель')+'</span></div>':'')+
-  (s&&db.subjects.some(x=>x.id===s)?'<button class="btn" data-act="goto-subject" data-id="'+esc(s)+'">'+ic('book',14)+'Карточка предмета</button>':'')+
-  (canManage()?'<button class="btn ghost" data-act="edit-open" data-kind="pair" data-id="'+esc(r.id)+'">'+ic('pencil',14)+'Редактировать пару</button>':''));
+  const r=pairById(id);if(!r)return;
+  const subject=sid(r.subject),course=db.subjects.find(x=>x.id===subject);
+  const pending=db.homework.filter(h=>subject&&h.subject===subject&&!isDone(h)),materials=db.materials.filter(m=>subject&&m.subject===subject);
+  const status=Object.entries(teacherStates).map(([v,label])=>'<button data-act="status" data-id="'+esc(id)+'" data-value="'+v+
+    '" data-revision="'+r.revision+'" aria-pressed="'+(v===(r.teacher_status||'unknown'))+'">'+esc(label)+'</button>').join('');
+  const update=canEdit()&&dailyReady()?'<details class="quick-edit"><summary>'+ic('pencil',16)+'Обновить для группы</summary><div class="status-pick">'+status+'</div>'+
+    '<button class="btn ghost" data-act="edit-open" data-kind="pair" data-id="'+esc(id)+'">Аудитория, тема и вопросы</button></details>':'';
+  const channel=/^https:\/\/t\.me\//.test(r.source_link||'')?'<a class="prep-line" href="'+esc(r.source_link)+'" target="_blank" rel="noopener noreferrer">'+ic('link',16)+'Сообщение в Telegram</a>':'';
+  const manual=whoUpdated(r);
+  const info='<div class="card brief-info"><div class="ct">'+ic('clock',16)+esc(fdate(r.date)+' · '+r.time_start+'–'+r.time_end+' · '+r.type)+'</div>'+
+    '<strong>'+ic('map',18)+esc(r.room||'Аудитория уточняется')+'</strong>'+
+    (r.previous_room&&r.room!==r.previous_room?'<small>Раньше · '+esc(r.previous_room)+'</small>':'')+
+    '<p>'+esc([r.teacher,r.subgroup].filter(Boolean).join(' · '))+'</p>'+
+    '<div class="state-line" data-tone="'+esc(r.teacher_status)+'"><b>'+esc(statusLabel(r))+'</b>'+
+    (manual?'<small>'+esc(manual)+'</small>':'')+'</div>'+topics(r)+(r.note?'<p class="pre">'+esc(r.note)+'</p>':'')+channel+
+    (subject==='lang'&&!r.subgroup?'<small>Уточни свою аудиторию у преподавателя английского. В расписании может быть несколько подгрупп.</small>':'')+
+    '</div>';
+  const items='<div class="card"><div class="ct">По предмету</div>'+prepItems(pending)+materials.map(materialRow).join('')+
+    (!pending.length&&!materials.length?'<p class="muted">Заданий и материалов пока нет.</p>':'')+'</div>';
+  openSheet(r.subject,info+update+items+
+    (course?'<button class="btn" data-act="goto-subject" data-id="'+esc(subject)+'">'+ic('book',15)+'Карточка предмета</button>':'')+
+    '<button class="btn ghost" data-act="share-pair" data-id="'+esc(r.id)+'">'+ic('copy',16)+'Скопировать в чат</button>');
+  $('#sheetBody').dataset.pair=id;
+}
+
+// English is opt-in. Untagged work remains visible, even with a chosen subgroup.
+function englishLabels(){
+  return [...new Set([...db.schedule,...allHomework].map(r=>r.subgroup).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+}
+function englishPicker(){
+  if(!dailyReady())return '';
+  const labels=englishLabels();
+  return '<div class="card"><div class="ct">'+ic('users',17)+'Английский</div><label class="field">Моя подгруппа'+
+    '<select data-field="english" class="inp"><option value="">Показывать все подгруппы</option>'+
+    [...new Set([...labels,selectedGroup])].filter(Boolean).map(x=>'<option value="'+esc(x)+'"'+(selectedGroup===x?' selected':'')+'>'+esc(x)+'</option>').join('')+
+    '</select></label><p class="muted">'+(labels.length?'Общие пары и задания останутся видны. Выбор доступен только тебе.':
+    'Когда редактор подпишет подгруппы, здесь можно будет выбрать свою. Пока видны все варианты.')+'</p></div>';
+}
+function groupInput(value){
+  return '<label class="field" id="groupChoice">Подгруппа английского<input class="inp" id="fSubgroup" maxlength="80" list="englishLabels" value="'+esc(value||'')+
+    '" placeholder="Например, фамилия преподавателя"><datalist id="englishLabels">'+englishLabels().map(x=>'<option value="'+esc(x)+'"></option>').join('')+
+    '</datalist><small>Пустое поле — для всех.</small></label>';
+}
+function setGroupField(){
+  const field=$('#groupChoice');if(!field)return;
+  field.hidden=!(editCtx.kind==='pair'?sid(fv('fSubject'))==='lang':fv('fSubject')==='lang');
+}
+function briefFields(r){
+  return '<label class="field">Статус преподавателя<select class="inp" id="fStatus">'+
+    Object.entries(teacherStates).map(([v,t])=>'<option value="'+v+'"'+(r?.teacher_status===v?' selected':'')+'>'+esc(t)+'</option>').join('')+
+    '</select></label><label class="field">Что будет на паре<textarea class="inp" rows="2" maxlength="1200" id="fPlan" placeholder="Тема, формат, что взять">'+esc(r?.plan||'')+'</textarea></label>'+
+    '<label class="field">Что могут спросить<textarea class="inp" rows="2" maxlength="1200" id="fQuestions" placeholder="Вопросы или темы для повторения">'+esc(r?.questions||'')+'</textarea></label>'+
+    '<label class="field">Сообщение в Telegram<input type="url" class="inp" id="fSource" maxlength="700" placeholder="https://t.me/…" value="'+esc(r?.source_link||'')+'"></label>'+
+    groupInput(r?.subgroup);
+}
+function setTaskStage(id,stage,redraw){
+  if(!Object.hasOwn(stages,stage))return;
+  if(dailyReady())LS.set('stage_'+id,stage);
+  else{
+    if(stage==='accepted')state.done.add(id);else state.done.delete(id);
+    LS.set('done',[...state.done]);
+  }
+  refresh();if(redraw)openTaskSheet(id);hap('light');
 }
 function openTaskSheet(id){
-  var h=null;db.homework.forEach(function(x){if(x.id===id)h=x});if(!h)return;
-  var d=daysLeft(h.deadline);
-  var txt=h.deadline?('Дедлайн '+fdate(h.deadline)+(d!==null?' · '+(d<0?'просрочено':d+' дн.'):'')):'Дата не назначена';
-  openSheet(subjectName(h.subject),block('tasks',code(h.subject)+' · Задание',h.text)+
-  '<div><span class="pill '+(isHot(h)?'hot':'ok')+'">'+ic('calendar',11)+esc(txt)+'</span></div>'+
-  '<button class="btn '+(isDone(h)?'ghost':'ok')+'" data-act="task-done" data-id="'+esc(h.id)+'">'+ic(isDone(h)?'undo':'check',14)+(isDone(h)?'Снять отметку':'Отметить выполненным')+'</button>'+
-  '<button class="btn ghost" data-act="goto-subject" data-id="'+esc(h.subject)+'">'+ic('book',14)+'Карточка предмета</button>'+
-  (canManage()?'<button class="btn ghost" data-act="edit-open" data-kind="task" data-id="'+esc(h.id)+'">'+ic('pencil',14)+'Редактировать</button>':''));
+  const h=db.homework.find(t=>t.id===id);if(!h)return;
+  const d=daysLeft(h.deadline),phase=taskStage(h);
+  const due=d===null?'Без срока':d===0?'Сдать сегодня':d===1?'Сдать завтра':(d<0?'Срок прошёл · ':'До ')+fdate(h.deadline);
+  const controls=dailyReady()?'<div class="card"><div class="ct">Мой статус</div><div class="status-pick">'+
+    Object.entries(stages).map(([k,v])=>'<button data-act="stage" data-id="'+esc(id)+'" data-value="'+k+'" aria-pressed="'+(k===phase)+'">'+esc(v)+'</button>').join('')+
+    '</div><p class="muted">Личная отметка. В активных останется до статуса «Зачли».</p></div>':
+    '<button class="btn" data-act="task-check" data-id="'+esc(id)+'">'+(isDone(h)?'Вернуть в работу':'Отметить выполненным')+'</button>';
+  openSheet(subjectName(h.subject),block('tasks',[due,h.subgroup].filter(Boolean).join(' · '),h.text)+controls+
+    '<button class="btn ghost" data-act="goto-subject" data-id="'+esc(h.subject)+'">'+ic('book',15)+'Карточка предмета</button>'+
+    (canEdit()?'<button class="btn ghost" data-act="edit-open" data-kind="task" data-id="'+esc(id)+'">'+ic('pencil',14)+'Редактировать</button>':''));
 }
+function openDebts(){
+  if(!dailyReady())return [];
+  const keys=new Set([...Object.keys(LS.base),...Object.keys(LS.queue)]);
+  const result=[];
+  for(const key of keys){
+    if(!/^debt_[A-Za-z0-9_-]{1,100}$/.test(key))continue;
+    const value=parseDebt(LS.get(key,''));
+    if(value)result.push({...value,subject:key.slice(5)});
+  }
+  return result.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+}
+function renderDebts(){
+  const rows=openDebts();
+  $('#debts').innerHTML=!dailyReady()?'':'<div class="sec"><h2>Мои долги</h2><div class="rule"></div><button class="btn ghost xs" data-act="debt-edit">'+ic('plus',14)+'Добавить</button></div>'+
+    (rows.length?'<div class="card debt-list">'+rows.map(r=>'<button class="prep-line" data-act="debt-edit" data-id="'+esc(r.subject)+'">'+ic('target',17)+'<span><b>'+
+      esc(subjectName(r.subject))+'</b><small class="pre">'+esc(r.text)+'</small><small>'+esc(r.date?'Следующая сдача · '+fdate(r.date):'Дата уточняется')+'</small></span>'+ic('right',15)+'</button>').join('')+'</div>':
+      '<p class="muted">Здесь можно записать, что досдать и когда. Эти записи видишь только ты.</p>');
+}
+function editDebt(subject){
+  if(!dailyReady())return;
+  const debt=openDebts().find(x=>x.subject===subject);
+  const available=db.subjects.filter(s=>!openDebts().some(d=>d.subject===s.id));
+  if(!debt&&!available.length)return toast('Открой существующую запись по предмету');
+  editCtx={kind:'debt',id:subject||''};$('#formError').hidden=true;
+  $('#editTitle').textContent=debt?'Личный долг':'Добавить долг';
+  $('#editLead').textContent='Одна запись на предмет. Можно указать несколько работ с новой строки.';
+  $('#editBody').innerHTML=(debt?'<strong>'+esc(subjectName(subject))+'</strong>':'<label class="field">Предмет<select class="inp" id="dSubject">'+
+    available.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label>')+
+    '<label class="field">Что досдать<textarea id="dText" class="inp" rows="4" maxlength="1000" placeholder="Что осталось сделать или принести">'+esc(debt?.text||'')+'</textarea></label>'+
+    '<label class="field">Когда сдавать · необязательно<input class="inp" type="date" id="dDate" min="2000-01-01" max="2099-12-31" value="'+esc(debt?.date||'')+'"></label>'+
+    (debt?'<button class="btn ghost" data-act="debt-done">'+ic('check',16)+'Закрыл долг</button>':'');
+  openModal('#mEdit');
+}
+function saveDebt(closed){
+  const subject=editCtx.id||fv('dSubject'),value=JSON.stringify({text:fv('dText').trim(),date:fv('dDate')});
+  if(!subject||(!closed&&(!parseDebt(value)||value.length>3000)))return toast('Проверь описание и дату','err');
+  LS.set('debt_'+subject,closed?'':value);
+  closeModal('#mEdit');refresh();
+  toast(closed?'Долг закрыт':'Сохранено в личных записях','ok');
+}
+
+function feedTitle(){
+  const rep=timetable?.report;
+  if(!timetable?.enabled)return 'Календарь группы · ручное обновление';
+  const src=rep?.source==='maisch'?'MAI Schedule · резерв':rep?.source==='mai'?'МАИ':'Расписание';
+  return src+' · '+(timetable.error?'сбой проверки':timetable.checked?'проверено '+schoolStamp(timetable.checked):'ждём сверки');
+}
+function termInfo(){
+  const local=db.schedule.filter(r=>r.origin==='lk'&&pairVisible(r)&&livePair(r)).sort(byStart);
+  const next=mainPair(local,todayISO(),localTime());
+  if(!next)return null;
+  const season=d=>d.slice(0,4)+(d.slice(5,7)<='07'?'s':'a');
+  const term=local.filter(r=>season(r.date)===season(next.date));
+  const first=term[0].date, last=term.at(-1).date, n=term.length;
+  const title=season(first).endsWith('s')?'Весенний семестр':'Осенний семестр';
+  const range=fdate(first)+(last===first?'':' – '+fdate(last))+' '+last.slice(0,4);
+  return {first,last,next:next.date,title,range,count:n+' '+plural(n,'пара','пары','пар')};
+}
+function termButton(term){
+  return '<button class="term-jump" data-act="first-class" data-date="'+esc(term.next)+'">'+
+    '<span class="term-icon">'+ic('calendar',19)+'</span><span><b>'+esc(term.title)+'</b><small>'+
+    esc(term.range+' · '+term.count)+'</small></span>'+ic('right',17)+'</button>';
+}
+function renderFeedLine(term){
+  const b=$('#feedLine'),rep=timetable?.report;
+  const through=rep?.through?'Открытый календарь по '+fdate(rep.through)+' '+rep.through.slice(0,4):'Проверяй изменения перед выездом';
+  const title=term?'ЛК МАИ · '+term.title:feedTitle();
+  const detail=term?term.range+' · '+term.count+(timetable?.error?' · Сбой сверки':''):through;
+  const html='<button data-act="feed-details" class="feed-line">'+ic('calendar',16)+'<span>'+esc(title)+
+    '<small>'+esc(detail)+'</small></span>'+ic('right',16)+'</button>';
+  if(b.innerHTML!==html&&!b.contains(document.activeElement))b.innerHTML=html;
+}
+function sourceInfo(){
+  const rep=timetable?.report,term=termInfo();
+  const next=mainPair(db.schedule.filter(r=>pairVisible(r)&&['ЛК','ПЗ','ЛР'].includes(r.type)),todayISO(),localTime());
+  const group=timetable?.code||me.group.replace('МЗО','М3О');
+  const url='https://mai.ru/education/studies/schedule/index.php?group='+encodeURIComponent(group);
+  return '<div class="card"><div class="ct">Расписание · '+esc(group)+'</div>'+
+    (term?termButton(term)+'<p class="muted">Пары перенесены из записи ЛК МАИ вручную. Прямого подключения к личному кабинету нет.</p>':'')+
+    '<p>'+esc(feedTitle())+'</p>'+
+    (rep?.through?'<p class="muted">Последняя дата в открытом календаре — '+esc(fdate(rep.through)+' '+rep.through.slice(0,4))+'.</p>':'')+
+    (rep?.source==='maisch'?'<p class="muted">Используется schedule.maisch.ru. Для автодобавления сверяем предмет, время, вид занятия и аудиторию с календарём кафедры 406.</p>':'')+
+    (timetable?.error?'<p class="muted">Показана последняя сохранённая версия. Повторим проверку автоматически.</p>':'')+
+    '<a class="prep-line" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+ic('link',16)+'Открыть расписание МАИ</a>'+
+    (!term&&next?'<button class="btn ghost sm" data-act="first-class" data-date="'+esc(next.date)+'">К ближайшей учёбе · '+esc(fdate(next.date))+'</button>':'')+'</div>';
+}
+function feedPanel(){
+  const rep=timetable?.report||{}, queue=rep.review||[];
+  const more=queue.filter(x=>x.kind==='new').length;
+  return '<details class="sync-panel"><summary>'+ic('calendar',17)+'Сверка расписания'+(queue.length?' · '+queue.length:'')+'</summary>'+
+    sourceInfo()+(timetable?.enabled?'<button class="btn ghost sm" data-act="feed-refresh">Проверить обновления</button>':'')+
+    '<label class="field">Загрузить файл группы<input type="file" id="calendarFile" data-field="calendar-file" accept=".json,.ics,.csv,.tsv" class="inp">'+
+    '<small>JSON МАИ, ICS MAI Schedule или таблица CSV / TSV. Сначала покажем, что изменится.</small></label>'+
+    '<details class="table-help"><summary>Формат таблицы</summary><p>Первая строка</p><code>'+esc(tableHeader)+'</code>'+
+    '<p>Пример строки</p><code>'+esc(timetable?.code||me.group)+';10.09.2027;09:00;10:30;Пример;ЛК;А-101;</code>'+
+    '<p>Кодировка UTF-8. Одна строка на пару, время по Москве. Разделитель — точка с запятой, запятая или табуляция.</p></details>'+
+    (queue.length?'<p class="muted">Расхождения требуют проверки. Старые записи сохраняются.</p>':'')+
+    (more>1&&!timetable.error?'<button class="btn sm" data-act="feed-bulk">Добавить новые · '+Math.min(more,150)+'</button>':'')+
+    queue.map(x=>{
+      const r=x.item,old=pairById(x.id);
+      const kind=({new:'Новая пара',overlap:'Пересечение по времени',missing:'Нет в источнике',change:'Изменение'})[x.kind];
+      return '<div class="feed-row"><b>'+esc(kind+' · '+fdate(r.date)+' · '+r.time_start)+'</b><p>'+esc(r.subject)+'</p>'+
+        (old?'<small>В приложении · '+esc([old.date,old.time_start,old.time_end,old.room,old.teacher].filter(Boolean).join(' · '))+'</small>':'')+
+        (x.kind!=='missing'?'<small>В источнике · '+esc([r.date,r.time_start,r.time_end,r.room,r.teacher].filter(Boolean).join(' · '))+'</small>':'')+
+        (['change','new'].includes(x.kind)&&!timetable.error?'<button class="btn sm" data-act="feed-accept" data-id="'+esc(x.id)+'">Принять</button>':'')+
+        '<button class="btn ghost sm" data-act="first-class" data-date="'+esc(r.date)+'">Открыть день</button></div>';
+    }).join('')+'</details>';
+}
+function reviewFeed(action,id){
+  if(!canManage()||!timetable?.enabled)return;
+  const checked=timetable.checked;
+  const save=async()=>{
+    const result=await mutate('mai',{action,id,checked});
+    if(result)toast(action==='refresh'?'Запрос принят. Проверка займёт несколько минут.':'Сохранено пар · '+result.saved,'ok');
+  };
+  if(action==='refresh')save();
+  else askConfirm('Применить изменения для группы?',action==='add_new'?'Будут добавлены новые занятия без пересечений.':'Сверь время, преподавателя и аудиторию с источником.','Применить',save);
+}
+async function loadCalendar(file){
+  if(!file||!canManage())return;
+  const session=me?.id;
+  pendingFile=null;
+  try{
+    const reader=await import('./supabase/functions/mai-timetable/parse.mjs');
+    if(file.size>reader.maxBytes)throw Error('SIZE');
+    const parse=/\.(csv|tsv)$/i.test(file.name)?parseGroupTable:/\.ics$/i.test(file.name)?reader.parseCalendar:reader.parseMai;
+    const rows=reader.mergeRows(parse(await file.text(),timetable?.code||me.group.replace('МЗО','М3О')));
+    if(me?.id!==session||!canManage())return;
+    const {fresh,conflicts}=fileChanges(rows,db.schedule,todayISO());
+    const show=(r)=>'<p class="event">'+esc([fdate(r.date)+' '+r.date.slice(0,4),r.time_start+'–'+r.time_end,r.type,r.subject,r.room,r.teacher].filter(Boolean).join(' · '))+'</p>';
+    pendingFile={rows:fresh.slice(0,150),session};
+    openSheet('Проверить импорт','<div class="card"><b>'+esc(me.group)+'</b><p>Новые · '+fresh.length+' · Пересечения · '+conflicts.length+'</p>'+
+      '<p class="muted">Прошедшие, совпавшие и пересекающиеся пары не добавятся. За один раз до 150 записей.</p></div>'+
+      (fresh.length?'<button class="btn" data-act="calendar-apply">Добавить · '+pendingFile.rows.length+'</button>':'')+
+      '<div>'+pendingFile.rows.map(show).join('')+'</div>'+
+      (conflicts.length?'<details><summary>Пропущенные пересечения</summary>'+conflicts.map(show).join('')+'</details>':''));
+  }catch(e){toast(e.message==='GROUP'?'Это файл другой группы':e.message==='SIZE'?'Слишком большой файл':e.message==='TABLE'?'Проверь шапку, даты и время в таблице':'Проверь файл группы. Подойдут JSON МАИ, ICS, CSV или TSV','err')}
+}
+async function importCalendar(){
+  if(!canManage()||!pendingFile?.rows.length||pendingFile.session!==me.id)return;
+  const {fresh}=fileChanges(pendingFile.rows,db.schedule,todayISO());
+  if(fresh.length!==pendingFile.rows.length)return toast('Расписание изменилось. Открой файл ещё раз.','err');
+  pendingFile=null;
+  const rows=fresh.map(r=>({...r,id:filePairId(me.group_id,r),w:'both',revision:0,note:''}));
+  const result=await mutate('save',{table:'schedule',rows});
+  if(result){closeSheet();go('schedule');jumpDay(fresh[0].date);toast('Добавлено · '+result.length,'ok')}
+  else closeSheet();
+}
+
 function openSubjectSheet(id){
   var s=null;db.subjects.forEach(function(x){if(x.id===id)s=x});if(!s)return;
   var photos=db.materials.filter(function(m){return m.subject===id&&m.kind==='photo'});state.subjPhotos=photos;
   var links=db.materials.filter(function(m){return m.subject===id&&m.kind!=='photo'});
-  var rel=db.schedule.filter(function(r){return sid(r.subject)===id&&r.date>=todayISO()}).sort(function(a,b){return a.date.localeCompare(b.date)}).slice(0,4);
+  var rel=db.schedule.filter(function(r){return pairVisible(r)&&livePair(r)&&sid(r.subject)===id&&(r.date>todayISO()||r.date===todayISO()&&r.time_end>localTime())}).sort(byStart).slice(0,4);
   var tasks=db.homework.filter(function(h){return h.subject===id});
   var html=(teachersFor(s)?block('person','Преподаватели',teachersFor(s)):'')+block('trophy','Автомат и зачёт',s.auto)+block('person','Слова преподавателя',s.teacher)+
   block('pencil','Что было на паре',s.lessons)+block('cap','К сессии / экзамену',s.exam);
@@ -1324,7 +1691,7 @@ function openSubjectSheet(id){
   '<button class="btn ghost sm" style="margin-top:10px" data-act="share-cheat" data-id="'+esc(s.id)+'">'+ic('share',12)+'Скопировать шпаргалку</button></div>';
   if(s.sc)html+=block('flame','Фишка предмета',s.sc);
   if(rel.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('calendar',14)+'</span>Ближайшие пары</div>'+
-  '<div style="font-size:13px;color:var(--tx2);line-height:1.7">'+rel.map(function(r){return '• '+fdate(r.date)+' '+esc(r.time_start)+' · '+esc(r.type)+' · '+esc(r.room)}).join('<br>')+'</div></div>';
+  rel.map(r=>'<button class="prep-line" data-act="pair-open" data-id="'+esc(r.id)+'"><span>'+esc(fdate(r.date)+' · '+r.time_start+' · '+r.type)+'<small>'+esc(r.room||'Аудитория уточняется')+'</small></span>'+ic('right',15)+'</button>').join('')+'</div>';
   if(tasks.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('tasks',14)+'</span>Задания ('+tasks.length+')</div>'+
   '<div style="display:flex;flex-direction:column;gap:6px">'+tasks.map(function(x){
     return '<button class="histitem" style="text-align:left;width:100%;margin:0" data-act="task-open" data-id="'+esc(x.id)+'"><span class="clamp1" style="flex:1;min-width:0">'+esc(x.text)+'</span>'+(isDone(x)?'<span class="pill ok">'+ic('check',10)+'</span>':'')+'</button>';
@@ -1343,7 +1710,7 @@ function openSubjectSheet(id){
   '<div class="field"><label>Баллы / рейтинг</label><input class="inp" data-field="points" data-id="'+esc(s.id)+'" value="'+esc(LS.get('points_'+id,''))+'" placeholder="Напр. 120/160"></div>'+
   '<div class="field" style="margin-top:9px"><label>Личная заметка</label><textarea class="inp" rows="3" data-field="notes" data-id="'+esc(s.id)+'" placeholder="Моя тема доклада, вариант ДЗ…">'+esc(LS.get('notes_'+id,''))+'</textarea></div></div>'+
   '<button class="btn '+(passed?'ghost':'ok')+'" data-act="passed" data-id="'+esc(s.id)+'">'+ic(passed?'undo':'check',14)+(passed?'Вернуть предмет в список':'Отметить как сданное')+'</button>'+
-  (canManage()?'<button class="btn ghost" data-act="edit-open" data-kind="subject" data-id="'+esc(s.id)+'">'+ic('pencil',14)+'Редактировать карточку</button>':'');
+  (canEdit()?'<button class="btn ghost" data-act="edit-open" data-kind="subject" data-id="'+esc(s.id)+'">'+ic('pencil',14)+'Редактировать карточку</button>':'');
   openSheet(s.name,html);observePhotos();
 }
 
@@ -1391,7 +1758,7 @@ function runSearch(){
       out.push({k:'Задание',t:subjectName(h.subject),s:h.text.slice(Math.max(0,i-20),i+100),go:function(){closeSearch();go('tasks');setTimeout(function(){openTaskSheet(h.id)},120)}});
   });
   db.schedule.forEach(function(r){
-    var blob=(r.subject+' '+r.teacher+' '+r.room+' '+(r.note||'')),i=blob.toLowerCase().indexOf(q);
+    var blob=(r.subject+' '+r.teacher+' '+r.room+' '+[r.note,r.plan,r.questions,r.subgroup].join(' ')),i=blob.toLowerCase().indexOf(q);
     if(i>=0&&pairVisible(r))out.push({k:'Расписание · '+fdate(r.date),t:r.subject,s:r.time_start+' · '+r.teacher+' · '+r.room,go:function(){
       closeSearch();state.date=r.date;state.weekOffset=Math.round((mondayOf(parseISO(r.date))-BASE_MON)/6048e5);go('schedule');
     }});
@@ -1413,7 +1780,7 @@ function openWeekPicker(){
   $('#weekList').innerHTML=availableWeeks().map(function(o){
     var n=weekCount(o);
     return '<button class="weekopt'+(o===state.weekOffset?' on':'')+'" data-act="week-set" data-off="'+o+'">'+
-    '<span><b>'+weekRange(o)+'</b><span>'+weekKind(o)+(n?' · '+n+' '+(n===1?'пара':n<5?'пары':'пар'):' · пар нет')+'</span></span>'+
+    '<span><b>'+weekRange(o)+'</b><span>'+weekKind(o)+(n?' · '+n+' '+plural(n,'пара','пары','пар'):' · пар нет')+'</span></span>'+
     '<span style="display:flex;align-items:center;gap:6px">'+(o===0?'<span class="pill info">текущая</span>':'')+(o===state.weekOffset?ic('check',15):'')+'</span></button>';
   }).join('');
   openModal('#mWeek');
@@ -1421,12 +1788,14 @@ function openWeekPicker(){
 function selectWeek(off){
   state.weekOffset=off;
   var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate()+6);
-  state.date=(todayISO()>=iso(m)&&todayISO()<=iso(s))?todayISO():iso(m);
+  const start=iso(m),end=iso(s);
+  const first=db.schedule.filter(r=>r.date>=start&&r.date<=end&&pairVisible(r)&&livePair(r)).sort(byStart)[0];
+  state.date=todayISO()>=start&&todayISO()<=end?todayISO():first?.date||start;
 }
 
 /* ═════ навигация ═════ */
 function go(tab){
-  if(!me||(tab==='admin'&&!canManage()))return;
+  if(!me||(tab==='admin'&&!canEdit()))return;
   state.tab=tab;
   $$('.view').forEach(function(v){v.classList.remove('on')});
   var el=$('#view-'+tab);if(el)el.classList.add('on');
@@ -1454,6 +1823,24 @@ document.addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('[data-act]'):null;if(!el||!me)return;
   var a=el.getAttribute('data-act');
   switch(a){
+    case 'day-next':jumpDay(dateAfter(todayISO()));break;
+    case 'share-pair':sharePair(el.dataset.id);break;
+    case 'share-day':shareDay();break;
+    case 'prep-next':prepTomorrow();break;
+    case 'status':quickStatus(el.dataset.id,el.dataset.value,+el.dataset.revision);break;
+    case 'brief-photo':{
+      const photo=db.materials.find(m=>m.id===el.dataset.id&&m.kind==='photo');
+      if(photo)openLightbox([photo],0);break;
+    }
+    case 'stage':setTaskStage(el.dataset.id,el.dataset.value,true);break;
+    case 'debt-edit':editDebt(el.dataset.id);break;
+    case 'debt-done':if(editCtx.kind==='debt')saveDebt(true);break;
+    case 'feed-details':openSheet('Источник расписания',sourceInfo());break;
+    case 'feed-refresh':reviewFeed('refresh');break;
+    case 'feed-bulk':reviewFeed('add_new');break;
+    case 'feed-accept':reviewFeed('accept',el.dataset.id);break;
+    case 'calendar-apply':importCalendar();break;
+    case 'first-class':closeSheet();if(state.tab!=='schedule')go('schedule');jumpDay(el.dataset.date);break;
     case 'nav':go(el.getAttribute('data-tab'));hap('light');break;
     case 'admin-open':openAdmin();break;
     case 'inbox':inbox();break;
@@ -1476,7 +1863,7 @@ document.addEventListener('click',function(e){
     case 'copy-code':
       copyText($('.private-code').textContent).then(ok=>toast(ok?'Код скопирован':'Выдели и скопируй код вручную',ok?'ok':'err'));break;
     case 'invite':case 'rename':editMember(el.dataset.id);break;
-    case 'reissue':case 'role':case 'revoke':changeMember(a,el.dataset.id);break;
+    case 'editor':case 'reissue':case 'role':case 'revoke':changeMember(a,el.dataset.id);break;
     case 'restore-mark':restoreMark(el.dataset.id,+el.dataset.revision);break;
     case 'fullscreen':
       try{if(tg.isFullscreen)tg.exitFullscreen();else tg.requestFullscreen()}catch{toast('Полный экран недоступен','err')}break;
@@ -1515,11 +1902,11 @@ document.addEventListener('click',function(e){
     case 'task-open':openTaskSheet(el.getAttribute('data-id'));break;
     case 'subject-open':openSubjectSheet(el.getAttribute('data-id'));break;
     case 'goto-subject':{var s2=el.getAttribute('data-id');closeSheet();go('subjects');setTimeout(function(){openSubjectSheet(s2)},120);break}
-    case 'task-check':case 'task-done':{
-      var id=el.getAttribute('data-id');
-      if(state.done.has(id))state.done.delete(id);else state.done.add(id);
-      LS.set('done',Array.from(state.done));refresh();if(a==='task-done')openTaskSheet(id);
-      toast(state.done.has(id)?'Задание выполнено':'Снова в работе','ok');break;
+    case 'task-check':{
+      const h=db.homework.find(t=>t.id===el.dataset.id);if(!h)break;
+      const done=isDone(h);
+      setTaskStage(h.id,done?'active':'accepted',!!el.closest('#sheetBody'));
+      toast(done?'Снова в работе':'Задание закрыто','ok');break;
     }
     case 'pin-task':togglePin('task',el.getAttribute('data-id'));break;
     case 'pin-subject':togglePin('subject',el.getAttribute('data-id'));break;
@@ -1567,7 +1954,6 @@ document.addEventListener('click',function(e){
         var x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=(p.caption||'photo')+'.jpg';x.click();toast('Фото скачано','ok');
       }).catch(function(){toast('Не удалось скачать фото','err')});break;
     }
-    case 'att-mark':markAttendance(el.getAttribute('data-id'));break;
     case 'att-open':openAttModal(el.getAttribute('data-id'));break;
     case 'att-close':closeModal('#mAtt');break;
     case 'att-add':addAttendance();break;
@@ -1621,6 +2007,8 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target,f=t.getAttribute?t.getAttribute('data-field'):null;if(!f)return;
+  if(f==='english'){LS.set('english_group',t.value);applyPersonal();refresh();return}
+  if(f==='calendar-file'){loadCalendar(t.files?.[0]);t.value='';return}
   if(f==='log-day'){setLogDay(t.value);return}
   if(f==='log-pair'){logFilter.pair=t.value;renderLogItems();return}
   if(f==='task-sort'){state.taskSort=t.value;renderTasks();paintIcons()}
@@ -1665,7 +2053,7 @@ function updateChrome(){
   $('.utilities [data-act="admin-open"]').classList.toggle('on',state.tab==='admin');
   $('#barTitle').textContent=state.tab==='schedule'?'Полётный лист':(state.tab==='admin'?'Управление':TAB_TITLES[state.tab]);
   $('#barSub').textContent=(me?.group||'МАИ')+(online?'':' · офлайн');
-  $$('[data-act="admin-open"]').forEach(el=>el.hidden=!canManage());
+  $$('[data-act="admin-open"]').forEach(el=>el.hidden=!canEdit());
   $('.sbhead b').textContent=me?.group||'Полётный лист';
   tgBack();
 }
@@ -1748,7 +2136,7 @@ function tick(){
   if(document.hidden||!me)return;
   cleanDate();
   if(state.tab==='schedule'){
-    heroClock();
+    heroClock();renderBrief();
     if(!$('#dayList').contains(document.activeElement))renderDay();
     renderAlerts();
   }
@@ -1793,7 +2181,7 @@ function init(){
     else {form.hidden=true;message.textContent='Проверяем доступ…';gate.classList.add('loading')}
     synchronize(true)?.finally(()=>gate.classList.remove('loading'));
   }
-  $('#editBody').addEventListener('input',()=>{editing=true;$('#formError').hidden=true});
+  $('#editBody').addEventListener('input',()=>{editing=true;setGroupField();$('#formError').hidden=true});
   document.addEventListener('input',e=>{
     if(e.target.dataset.field==='roster'){
       const q=norm(e.target.value.replace(/^@/,''));
