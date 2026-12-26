@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Полётный лист · проверка вёрстки</title>
+<style>
+body{font:14px system-ui;margin:16px;background:#888;color:white}
+main{display:flex;align-items:start;gap:12px}
+iframe{border:0;display:block;background:white}
+output{display:block;max-width:320px;margin:6px;min-height:1.5em}
+header{margin-bottom:10px}
+</style></head>
+<body>
+<header>Тест вёрстки · вымышленные данные · без подключения к базе</header>
+<main></main>
+<script type="module">
+// Browser regression runner. Each viewport is a separate opaque origin with no storage or network.
+const get=async name=>{
+  const response=await fetch('../'+name,{cache:'no-store'});
+  if(!response.ok)throw Error(name);
+  return response.text();
+};
+const files=['index.html','app.css','interface.css','config.js','motion.js','daily.js','launch.js','notifications.js','data.js','app.js'];
+const src=Object.fromEntries(await Promise.all(files.map(async name=>[name,await get(name)])));
+function moduleURL(name){
+  const body=src[name].replace(/from '\.\/([\w-]+\.js)(?:\?[^']*)?'/g,(_,file)=>"from '"+moduleURL(file)+"'");
+  return 'data:text/javascript;charset=utf-8,'+encodeURIComponent(body).replaceAll("'","%27");
+}
+const template=src['index.html']
+ .replace(/<meta http-equiv="Content-Security-Policy"[^>]+>/,'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' data:; style-src \'unsafe-inline\'; img-src data:; connect-src \'none\'; form-action \'none\'">')
+ .replace(/<link rel="stylesheet"[^>]*>/g,'')
+ .replace('</head>',()=>'<style>'+src['app.css']+src['interface.css']+'</style></head>');
+const url=moduleURL('app.js');
+function fixture(width,stop){
+  const notify=msg=>parent.postMessage({width,msg},'*');
+  window.onerror=m=>notify('Ошибка · '+m);
+  window.onunhandledrejection=e=>notify('Ошибка · '+String(e.reason));
+  const now=new Date('2027-02-08T10:12:00+03:00');
+  Date.now=()=>+now;
+  const session={id:'fixture',group_id:'group',token:'local-only'};
+  const store=new Map([['flight.v1.web.device',JSON.stringify(session)],['flight.ui.theme',JSON.stringify(width===320||width===768?'light':'dark')]]);
+  Object.defineProperty(window,'localStorage',{value:{
+    getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size}
+  }});
+  const me={id:session.id,group_id:session.group_id,name:'Алексей Орлов',group:'М3О-000БВ-26',linked:true,role:'admin',editor:false,status:'active'};
+  const subjects=['Математический анализ','Линейная алгебра','Информационные технологии','Иностранный язык']
+    .map((name,i)=>({name,id:['matan','linal','it','lang'][i],revision:1,teacher:'Соколова А. В.'}));
+  const schedule=[['09:00','10:30','Г-316'],['10:45','12:15','А-410'],['13:00','14:30','3-205'],['14:45','16:15','Аудитория 503, корпус 8'],['13:00','14:30','Г-215']]
+    .map(([time_start,time_end,room],i)=>({id:'s'+i,subject:subjects[i%4].name,room,teacher:subjects[i%4].teacher,time_start,time_end,type:['ЛК','ПЗ','ЛР','ПЗ','ЛК'][i],
+      date:i===4?'2027-02-09':'2027-02-08',w:'both',revision:2,...(i?{}:{previous_room:'Г-200',teacher_status:'here',plan:'Первообразная и неопределённый интеграл'})}));
+  const homework=[{id:'one',subject:'linal',text:'Решить задачи 15–24 по матрицам',deadline:'2027-02-09'}];
+  const snapshot={me,version:'1',profile:{},timetable:{enabled:true,report:{source:'mai',through:'2027-02-09'}},db:{schedule,subjects,homework,materials:[]},
+    members:[me,{name:'Александра Кузнецова',id:'two',role:'student',username:'a_long_username',status:'active',editor:true,linked:true}]};
+  const changes=[{kind:'pair',id:'s0',at:now.toISOString(),before:{room:'Г-200',date:schedule[0].date,start:'09:00'},after:{...schedule[0],start:'09:00',status:'here'}},
+    {kind:'task',id:'one',at:now.toISOString(),before:null,after:{...homework[0],subject:'Линейная алгебра'}}];
+  let sub={enabled:false,version:0,classes:true,tasks:true,digest:false,night:true,ready:true,changes};
+  window.fetch=async(_,opt)=>{
+    const {op,args}=JSON.parse(opt.body);
+    if(op==='subscribe')sub={...sub,...args,version:sub.version+1};
+    const result=op==='snapshot'?snapshot:op==='journal'?{marks:[],events:[]}:sub;
+    return Response.json(result);
+  };
+  window.addEventListener('load',async()=>{
+    const wait=()=>new Promise(r=>setTimeout(r,70));
+    const q=s=>document.querySelector(s);
+    const click=async selector=>{
+      const el=q(selector);
+      if(!el||el.disabled)throw Error('Нет кнопки '+selector);
+      el.click();await wait();
+    };
+    const seen=[];
+    async function check(name){
+      await wait();
+      await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished.catch(()=>{})));
+      const overflowing=[...document.querySelectorAll('.view.on,.view.on .toolbar,.view.on .tblwrap,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
+         .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2);
+      if(document.documentElement.scrollWidth>width+2||overflowing.length)throw Error(name+' · выход за границы '+overflowing.map(e=>e.className).join(','));
+      seen.push(name);
+      notify(width+' px · '+seen.join(' ✓ ')+' ✓');
+      if(stop===name)await new Promise(()=>{});
+    }
+    await wait();
+    if(document.body.classList.contains('locked')||!q('#brief .destination'))throw Error('Нет расписания');
+    await check('home');
+    await click('#dayNext');await check('tomorrow');await click('#dayNow');
+    await click('#inboxBtn');await check('inbox');
+    await click('#news [data-act="bot-settings"]');await check('settings');
+    await click('#botOptions input[name="digest"]');await click('#botOptions [type=submit]');
+    if(!sub.digest||!sub.enabled)throw Error('Подписка');
+    await click('#botOptions [name="disable"]');
+    if(sub.enabled)throw Error('Отписка');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait();
+    await click('#profileBtn');await check('profile');
+    await click('.topbar [data-act="admin-open"]');await check('admin');
+    for(const tab of ['journal','members','tasks','subjects','materials','system']){
+      await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);
+    }
+    await click('#view-admin [data-tab="schedule"]');
+    notify(width+' px · '+seen.length+' экранов ✓');
+  });
+}
+const stop=new URLSearchParams(location.search).get('screen');
+const byFrame=new Map();
+window.onmessage=({source,data})=>{
+  const log=byFrame.get(source);
+  if(!log||typeof data?.msg!=='string')return;
+  if(!log.textContent.startsWith('Ошибка'))log.textContent=data.msg;
+};
+for(const width of [320,390,768,1280]){
+  const column=document.createElement('section'), log=document.createElement('output'), frame=document.createElement('iframe');
+  frame.setAttribute('sandbox','allow-scripts allow-forms');frame.width=width;frame.height=width===320?720:844;
+  log.textContent=width+' px · загрузка';
+  column.append(log,frame);document.querySelector('main').append(column);
+  byFrame.set(frame.contentWindow,log);
+  const target=/^[a-z]{1,14}$/.test(stop||'')?stop:'';
+  frame.srcdoc=template.replace(/<script type="module" src="[^"]+"><\/script>/,()=>'<script>('+fixture.toString()+')('+width+',"'+target+'")<\/script><script type="module" src="'+url+'"><\/script>');
+}
+</script></body></html>

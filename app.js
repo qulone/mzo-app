@@ -1,7 +1,8 @@
-import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice } from './motion.js';
+import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2626.1';
+import { createNotifications, notificationRoute } from './notifications.js?v=2626.1';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, checkSite, legacyProfile, normalizeCode, read } from './data.js?v=2625.3';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2625.3';
+import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2626.1';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2626.1';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -86,6 +87,8 @@ function clone(o){return JSON.parse(JSON.stringify(o))}
 let serverOffset=0;
 function campusTime(){return new Date(Date.now()+serverOffset+3*3600000)}
 const nativeLaunch=telegramHost(window);
+const platform=new URLSearchParams(location.hash.slice(1)).get('tgWebAppPlatform')||window.Telegram?.WebApp?.platform||'';
+const desktop=nativeLaunch&&['tdesktop','macos','unigram'].includes(platform);
 const launch=launchContext(location.hash,window.Telegram?.WebApp?.initData,nativeLaunch);
 let proof=launch.proof;
 let me=null, storageOK=true, online=false, pendingSync=false, editing=false;
@@ -209,15 +212,48 @@ function notice(msg){
   const key=LS.prefix+'notices',log=read(key,[]);
   if(log[0]?.msg!==msg)LS.save(key,[{msg,at:todayISO()+' · '+localTime()},...log].slice(0,30));
 }
+const notifications=createNotifications({
+  getMe:()=>me, telegram:()=>tg, call:(op,args)=>LS.call(op,args),
+  openSheet,esc,ic,date:fdate,time:schoolStamp,toast,report:showError
+});
+let pendingRoute=notificationRoute(location.search);
+function followNotification(){
+  if(!pendingRoute||!online||!me)return;
+  const route=pendingRoute;
+  pendingRoute=null;
+  try{
+    const url=new URL(location.href);
+    url.searchParams.delete('open');
+    history.replaceState(history.state,'',url);
+  }catch{}
+  if(route.kind==='settings')return notifications.settings();
+  if(route.kind==='inbox')return inbox();
+  if(route.kind==='day'){go('schedule');jumpDay(route.date);return}
+  if(route.kind==='tasks')return go('tasks');
+  if(route.kind==='pair'){
+    const pair=db.schedule.find(r=>r.id===route.id&&pairVisible(r));
+    if(pair){go('schedule');jumpDay(pair.date);openPairSheet(pair.id);return}
+  }
+  if(route.kind==='task'&&db.homework.some(h=>h.id===route.id)){
+    go('tasks');openTaskSheet(route.id);return;
+  }
+  toast('Запись больше недоступна. Показываем свежие изменения.');
+  inbox();
+}
 function inbox(){
+  $('#inboxBtn').classList.remove('unread');
+  ringBell($('#inboxBtn svg'));
   const due=db.homework.filter(h=>!isDone(h)&&h.deadline&&daysLeft(h.deadline)<=3)
     .sort((a,b)=>a.deadline.localeCompare(b.deadline));
   const html=due.map(h=>'<button class="histitem inbox-item" data-act="task-open" data-id="'+esc(h.id)+'"><b>'+
     esc(fdate(h.deadline))+' · '+esc(subjectName(h.subject))+'</b><span>'+esc(h.text)+'</span></button>').join('');
   const log=read(LS.prefix+'notices',[]);
-  openSheet('Уведомления','<div class="card"><div class="ct">Ближайшие и пропущенные сроки</div>'+
-    (html||'<p class="muted">На ближайшие три дня всё сделано.</p>')+'</div><div class="card"><div class="ct">На этом устройстве</div>'+
-    (log.map(x=>'<p class="event"><small>'+esc(x.at)+'</small>'+esc(x.msg)+'</p>').join('')||'<p class="muted">Новых сообщений нет</p>')+'</div>');
+  openSheet('Уведомления','<div id="news"><div class="bot-slot">'+notifications.banner()+'</div>'+
+    '<div class="recent-list"></div></div><div class="card"><div class="ct">Ближайшие и пропущенные сроки</div>'+
+    (html||'<p class="muted">На ближайшие три дня всё сделано.</p>')+'</div>'+
+    (log.length?'<details class="fold"><summary><b>На этом устройстве</b><span>'+log.length+'</span>'+ic('down',16)+
+      '</summary><div>'+log.map(x=>'<p class="event"><small>'+esc(x.at)+'</small>'+esc(x.msg)+'</p>').join('')+'</div></details>':''));
+  if(online)notifications.loadInbox($('#news'));
 }
 function syncLabel(){
   if(LS.volatile)return 'Вход до закрытия страницы';
@@ -282,6 +318,10 @@ function applySnapshot(data){
   if(previous){
     const changes=changeNotes(previous,db.schedule,todayISO(),pairVisible);
     changes.slice(0,20).reverse().forEach(notice);
+    if(changes.length){
+      $('#inboxBtn').classList.add('unread');
+      ringBell($('#inboxBtn svg'));
+    }
     if(changes.length)toast(changes.length===1?changes[0]:'Изменений в расписании · '+changes.length,'',{label:'Смотреть',fn:inbox});
   }
   if(!canManage()){
@@ -312,7 +352,7 @@ function connectionProblem(e){
   $('#copyConnection').textContent='Скопировать диагностику';
   // Fixed categories only. No raw exception, client URL, launch data or account id.
   const info=$('#connectionInfo');
-  const summary='PL 2625.3 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
+  const summary='PL 2626.1 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
   info.textContent=summary;
   checkSite().then(status=>{
     if(connectionAttempt!==n)return;
@@ -349,6 +389,7 @@ function synchronize(force=false){
       if(data.db)applySnapshot(data);
       else {syncBanner();if(me)updateChrome()}
       resetConnection();
+      followNotification();
     }catch(e){
       if(e.code==='LOGIN_REQUIRED'||e.code==='STALE')return showError(e);
       online=false;
@@ -512,7 +553,7 @@ function rosterPanel(){
         (dailyReady()&&isAdmin()&&m.role==='student'&&m.status==='active'?btn('editor',m.editor?'Снять права редактора':'Сделать редактором'):'')+
         (m.status!=='revoked'?btn('revoke','Отозвать'):'')+'</div>':'')+'</div>';
   }).join('');
-  return '<div class="toolbar"><input class="inp" type="search" data-field="roster" placeholder="ФИО или @username">'+
+  return '<div class="toolbar"><input class="inp" type="search" data-field="roster" aria-label="Поиск участника" placeholder="ФИО или @username">'+
     '<button class="btn sm" data-act="invite">Пригласить</button></div><div class="stack">'+html+'</div>';
 }
 function editMember(id){
@@ -1105,6 +1146,7 @@ function renderProfile(){
     '<span>'+esc([me.group,me.editor?'Редактор':roleLabel(me.role)].filter(Boolean).join(' · '))+'</span>'+
     '<span id="profileSync">'+esc(syncLabel())+'</span></div></div>'+
     '<div class="profile-menu"><button class="btn" data-act="device">'+ic('phone',18)+'Подключить устройство</button>'+
+    '<button class="settings-link" data-act="bot-settings">'+ic('bell',18)+'<b>Уведомления в Telegram</b>'+ic('right',16)+'</button>'+
     fold('english','users','Английский',englishPicker(),selectedGroup||'Все подгруппы')+
     fold('notes','pencil','Баллы и заметки',list,passed+' / '+db.subjects.length)+
     fold('marks','verify','Отметки на лекциях','<div id="attHistory"></div>','—')+
@@ -1123,14 +1165,15 @@ function renderAdmin(){
   var box=$('#adminBody');
   if(!canEdit()){box.innerHTML='';return}
   if(!canManage()&&!editorTabs.includes(state.adminTab))state.adminTab='schedule';
-  var h='<div class="subtabs">'+ADMIN_TABS.filter(t=>canManage()||editorTabs.includes(t[0])).map(function(t){
-    return '<button class="subtab'+(state.adminTab===t[0]?' on':'')+'" data-act="admin-tab" data-t="'+t[0]+'">'+t[1]+'</button>';
+  box.dataset.section=state.adminTab;
+  var h='<div class="subtabs" aria-label="Разделы управления" role="group">'+ADMIN_TABS.filter(t=>canManage()||editorTabs.includes(t[0])).map(function(t){
+    return '<button class="subtab'+(state.adminTab===t[0]?' on':'')+'" data-act="admin-tab" aria-pressed="'+(state.adminTab===t[0])+'" data-t="'+t[0]+'"><i class="tab-surface" aria-hidden="true"></i>'+t[1]+'</button>';
   }).join('')+'</div>';
   if(state.adminTab==='journal'){box.innerHTML=h+journalPanel();renderLogItems();loadJournal(logFilter.day);return}
   if(state.adminTab==='members'){box.innerHTML=h+rosterPanel();positionSubtab();return}
   if(state.adminTab==='system'){box.innerHTML=h+adminSystem();paintIcons(box);positionSubtab();return}
   var kind=state.adminTab==='schedule'?'pair':state.adminTab==='tasks'?'task':state.adminTab==='subjects'?'subject':'material';
-  h+='<div class="toolbar"><input class="inp" data-field="admin-search" placeholder="Поиск в списке…" value="'+esc(state.adminQ)+'" style="flex:1">'+
+  h+='<div class="toolbar"><input class="inp" data-field="admin-search" aria-label="Поиск по списку" placeholder="Поиск в списке…" value="'+esc(state.adminQ)+'" style="flex:1">'+
      '<button class="btn sm" data-act="edit-new" data-kind="'+kind+'" style="flex:none">'+ic('plus',13)+'Добавить</button></div>';
   if(state.adminTab==='schedule'&&canManage())h+=feedPanel();
   h+='<div id="adminRows">'+adminListBody()+'</div>';
@@ -1154,11 +1197,11 @@ function adminListBody(){
     rows=rows.slice(0,state.adminLimit);
     const visible=new Set(rows.map(r=>r.id));
     for(const id of state.selSchedule)if(!visible.has(id))state.selSchedule.delete(id);
-    h+='<div class="bulkbar"><input type="checkbox" data-field="sel-all" data-kind="schedule"'+(rows.length&&state.selSchedule.size===rows.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selSchedule.size+' из '+rows.length+'</span>'+
+    h+='<div class="bulkbar"><input type="checkbox" aria-label="Выбрать все видимые строки" data-field="sel-all" data-kind="schedule"'+(rows.length&&state.selSchedule.size===rows.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selSchedule.size+' из '+rows.length+'</span>'+
     (isA&&state.selSchedule.size?'<button class="btn danger xs" data-act="bulk-delete" data-kind="schedule">'+ic('trash',11)+'Удалить</button>':'')+'</div>';
     h+='<div class="tblwrap"><table class="tbl"><thead><tr><th class="c-chk"></th><th>Дата</th><th>Время</th><th>Предмет</th><th>Тип</th><th>Аудитория</th><th class="c-act"></th></tr></thead><tbody>';
     h+=rows.length?rows.map(function(r){
-      return '<tr><td class="c-chk"><input type="checkbox" data-field="sel-row" data-kind="schedule" data-id="'+esc(r.id)+'"'+(state.selSchedule.has(r.id)?' checked':'')+'></td>'+
+      return '<tr><td class="c-chk"><input type="checkbox" aria-label="Выбрать строку" data-field="sel-row" data-kind="schedule" data-id="'+esc(r.id)+'"'+(state.selSchedule.has(r.id)?' checked':'')+'></td>'+
       '<td data-l="Дата" class="mono">'+esc(r.date)+'</td><td data-l="Время" class="mono">'+esc(r.time_start)+'–'+esc(r.time_end)+'</td>'+
       '<td data-l="Предмет"><span class="ell">'+esc(r.subject)+'</span></td><td data-l="Тип">'+esc(r.type)+(r.w&&r.w!=='both'?' <span class="tag">'+(r.w==='num'?'числ':'знам')+'</span>':'')+'</td>'+
       '<td data-l="Аудитория">'+esc(r.room||'—')+'</td>'+
@@ -1170,11 +1213,11 @@ function adminListBody(){
   } else if(state.adminTab==='tasks'){
     var hs=allHomework.filter(function(h){return !q||(h.text+' '+subjectName(h.subject)).toLowerCase().indexOf(q)>=0});
     var o=state.order;if(o.length)hs.sort(function(a,b){var x=o.indexOf(a.id),y=o.indexOf(b.id);return (x<0?999:x)-(y<0?999:y)});
-    h+='<div class="bulkbar"><input type="checkbox" data-field="sel-all" data-kind="homework"'+(hs.length&&state.selHomework.size===hs.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selHomework.size+' из '+hs.length+' · порядок тяните за ⠿ или стрелками</span>'+
+    h+='<div class="bulkbar"><input type="checkbox" aria-label="Выбрать все видимые строки" data-field="sel-all" data-kind="homework"'+(hs.length&&state.selHomework.size===hs.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selHomework.size+' из '+hs.length+'</span>'+
     (isA&&state.selHomework.size?'<button class="btn danger xs" data-act="bulk-delete" data-kind="homework">'+ic('trash',11)+'Удалить</button>':'')+'</div>';
     h+='<div class="tblwrap"><table class="tbl"><thead><tr><th class="c-chk"></th><th></th><th>Предмет</th><th>Задание</th><th>Дедлайн</th><th class="c-act"></th></tr></thead><tbody>';
     h+=hs.length?hs.map(function(x,i){
-      return '<tr draggable="true" data-drag="'+esc(x.id)+'"><td class="c-chk"><input type="checkbox" data-field="sel-row" data-kind="homework" data-id="'+esc(x.id)+'"'+(state.selHomework.has(x.id)?' checked':'')+'></td>'+
+      return '<tr draggable="true" data-drag="'+esc(x.id)+'"><td class="c-chk"><input type="checkbox" aria-label="Выбрать строку" data-field="sel-row" data-kind="homework" data-id="'+esc(x.id)+'"'+(state.selHomework.has(x.id)?' checked':'')+'></td>'+
       '<td data-l=""><span class="grip">⠿</span></td>'+
       '<td data-l="Предмет"><span class="code" style="'+scv(x.subject)+'">'+code(x.subject)+'</span></td>'+
       '<td data-l="Задание"><span class="ell">'+esc(x.text)+'</span></td>'+
@@ -1200,11 +1243,11 @@ function adminListBody(){
     h+='</tbody></table></div>';
   } else {
     var ms=db.materials.filter(function(m){return !q||(m.caption+' '+subjectName(m.subject)+' '+m.category).toLowerCase().indexOf(q)>=0});
-    h+='<div class="bulkbar"><input type="checkbox" data-field="sel-all" data-kind="materials"'+(ms.length&&state.selMaterials.size===ms.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selMaterials.size+' из '+ms.length+'</span>'+
+    h+='<div class="bulkbar"><input type="checkbox" aria-label="Выбрать все видимые строки" data-field="sel-all" data-kind="materials"'+(ms.length&&state.selMaterials.size===ms.length?' checked':'')+'><span style="flex:1">Выбрано '+state.selMaterials.size+' из '+ms.length+'</span>'+
     (isA&&state.selMaterials.size?'<button class="btn danger xs" data-act="bulk-delete" data-kind="materials">'+ic('trash',11)+'Удалить</button>':'')+'</div>';
     h+='<div class="tblwrap"><table class="tbl"><thead><tr><th class="c-chk"></th><th>Название</th><th>Предмет</th><th>Категория</th><th>Тип</th><th class="c-act"></th></tr></thead><tbody>';
     h+=ms.length?ms.map(function(m){
-      return '<tr><td class="c-chk"><input type="checkbox" data-field="sel-row" data-kind="materials" data-id="'+esc(m.id)+'"'+(state.selMaterials.has(m.id)?' checked':'')+'></td>'+
+      return '<tr><td class="c-chk"><input type="checkbox" aria-label="Выбрать строку" data-field="sel-row" data-kind="materials" data-id="'+esc(m.id)+'"'+(state.selMaterials.has(m.id)?' checked':'')+'></td>'+
       '<td data-l="Название"><span class="ell">'+esc(m.caption)+'</span></td>'+
       '<td data-l="Предмет">'+esc(subjectName(m.subject))+'</td><td data-l="Категория">'+esc(m.category)+'</td>'+
       '<td data-l="Тип">'+(m.kind==='photo'?'Фото':(m.url?'Ссылка':'Архив группы'))+'</td>'+
@@ -1361,8 +1404,11 @@ function openMaterial(id){
   if(m.body)openSheet(m.caption,block('book',subjectName(m.subject),m.body));
 }
 function positionSubtab(){
-  const active=$('.subtab.on');
-  if(active)active.parentElement.scrollLeft=active.offsetLeft-active.parentElement.offsetLeft-18;
+  const active=$('#adminBody .subtab.on');
+  if(active){
+    const track=active.parentElement;
+    track.scrollLeft=active.offsetLeft-(track.clientWidth-active.offsetWidth)/2;
+  }
 }
 function dataURL(blob){
   return new Promise((resolve,reject)=>{
@@ -1498,19 +1544,21 @@ function renderBrief(){
     const when=later?(t.date===tomorrow?'Завтра':fdate(t.date)):live?'Сейчас':chosen===today?'Дальше':chosen===tomorrow?'Завтра':'Начало дня';
     const label=isExam?t.type:(t.type==='ЛК'?'Лекция':t.type==='ЛР'?'Лабораторная':t.type==='ПЗ'?'Практика':t.type);
     const verified=t.teacher_status&&t.teacher_status!=='unknown';
-    const details=[t.subgroup,verified?statusLabel(t):'',t.previous_room&&t.room!==t.previous_room?'было '+t.previous_room:''].filter(Boolean);
+    const moved=t.previous_room&&t.room!==t.previous_room;
+    const details=[t.subgroup,verified?statusLabel(t):''].filter(Boolean);
     const room=t.room||'Аудитория уточняется',action=attendanceAction(t);
     const note=t.plan||t.questions;
     const progress=live?Math.round(clamp((nowMin()-toMin(t.time_start))/Math.max(1,toMin(t.time_end)-toMin(t.time_start)),0,1)*100):0;
-    html='<div class="day-focus"><button class="focus-open" data-act="pair-open" data-id="'+id+'">'+
+    html='<div class="day-focus'+(live?' in-progress':'')+'"><button class="focus-open" data-act="pair-open" data-id="'+id+'">'+
       '<span class="focus-time"><span>'+(live?'<i class="live-pip"></i> ':'')+esc(when)+' · '+esc(label)+'</span><b>'+esc(t.time_start)+' – '+esc(t.time_end)+'</b></span>'+
-      '<span class="destination'+(room.length>12?' long':room.length>8?' medium':'')+'">'+esc(room)+'</span>'+
+      '<span class="room-display"><span class="destination'+(room.length>12?' long':room.length>8?' medium':'')+'">'+esc(room)+'</span>'+
+      (moved?'<span class="was-room">'+ic('map',13)+'Было '+esc(t.previous_room)+'</span>':'')+'</span>'+
       '<strong>'+esc(t.subject)+'</strong>'+
       (t.teacher?'<span class="focus-teacher">'+esc(t.teacher)+'</span>':'')+
       (details.length?'<span class="focus-state" data-tone="'+esc(t.teacher_status)+'">'+esc(details.join(' · '))+'</span>':'')+
       (note?'<span class="focus-note clamp2">'+esc((t.plan?'На паре · ':'Спросят · ')+note)+'</span>':'')+
       '</button>'+
-      (live?'<div class="elapsed"><i style="width:'+progress+'%"></i></div>':'')+
+      (live?'<div class="elapsed" role="progressbar" aria-label="Прошло времени на паре" aria-valuenow="'+progress+'"><i style="width:'+progress+'%"></i></div>':'')+
       '<div class="focus-actions"><button data-act="pair-open" data-id="'+id+'">'+ic('book',16)+
       (isExam?'К экзамену':'Подробнее')+'</button><button data-act="share-pair" data-id="'+id+'" aria-label="Скопировать сведения о паре">'+ic('copy',16)+'В чат</button>'+
       (canEdit()?'<button data-act="edit-open" data-kind="pair" data-id="'+id+'" aria-label="Обновить информацию о паре">'+ic('pencil',17)+'</button>':'')+
@@ -1520,12 +1568,19 @@ function renderBrief(){
     if(term&&term.first>chosen)html+=termButton(term);
     const action=(act,tab,label,icon)=>'<button data-act="'+act+'" data-tab="'+tab+'">'+ic(icon,15)+esc(label)+ic('right',13)+'</button>';
     const getReady=db.homework.filter(h=>!isDone(h)&&pairsOn(tomorrow).some(r=>livePair(r)&&sid(r.subject)===h.subject)&&(!h.deadline||h.deadline<=tomorrow));
-    if(due.length||debts.length||getReady.length){
-      html+='<div class="brief-links">'+(due.length||getReady.length?action('prep-next','tasks','На сегодня и завтра · '+new Set([...due,...getReady].map(x=>x.id)).size,'tasks'):'')+
+    const count=new Set([...due,...getReady].map(x=>x.id)).size;
+    const laterRows=pairsOn(tomorrow).filter(livePair);
+    const plan=chosen===tomorrow||count||nowMin()>=1080&&laterRows.length;
+    if(plan||debts.length){
+      html+='<div class="brief-links">'+(plan?action('prep-next','tasks',count?'Подготовка · '+count:'План на завтра','tasks'):'')+
         (debts.length?action('nav','session','Мои долги · '+debts.length,'target'):'')+'</div>';
     }
   }
+  const key=target?[target.id,target.room,target.teacher_status,current(target)].join('|'):'empty';
+  const previous=box.dataset.focusKey;
   replaceIfChanged(box,html);
+  box.dataset.focusKey=key;
+  if(previous&&previous!==key)shiftFocus(box.querySelector('.day-focus'));
   renderFeedLine(term);
 }
 function shareDay(){
@@ -1566,7 +1621,9 @@ function prepTomorrow(){
   const day=dateAfter(todayISO()),rows=pairsOn(day).filter(livePair);
   const pending=db.homework.filter(h=>!isDone(h)&&((h.deadline&&h.deadline>=todayISO()&&h.deadline<=day)||
     (rows.some(r=>sid(r.subject)===h.subject)&&(!h.deadline||h.deadline<=day))));
-  openSheet('На завтра · '+fdate(day),'<div class="card"><div class="ct">Ближайшие задания</div>'+prepItems(pending)+'</div>'+
+  const summary=rows.length?rows.length+' '+plural(rows.length,'пара','пары','пар')+' · '+rows[0].time_start+' – '+rows.at(-1).time_end:'Пар в расписании нет';
+  openSheet('На завтра · '+fdate(day),'<div class="tomorrow-head">'+ic('calendar',19)+'<b>'+esc(summary)+'</b></div>'+
+    '<div class="card"><div class="ct">Подготовка</div>'+(prepItems(pending)||'<p class="muted">Ближайших заданий нет</p>')+'</div>'+
     rows.map(r=>'<button class="prep-line" data-act="pair-open" data-id="'+esc(r.id)+'"><span>'+esc(r.time_start+' · '+r.subject)+
       '<small>'+esc(r.room||'Аудитория уточняется')+'</small>'+topics(r)+'</span>'+ic('right',15)+'</button>').join(''));
 }
@@ -1983,6 +2040,7 @@ document.addEventListener('click',function(e){
     case 'nav':go(el.getAttribute('data-tab'),!!el.closest('.tabbar,.side,.topbar'));hap('light');break;
     case 'admin-open':openAdmin();break;
     case 'inbox':inbox();break;
+    case 'bot-settings':notifications.settings();break;
     case 'retry':synchronize(true);break;
     case 'review':compareChanges();break;
     case 'keep-local':case 'keep-remote':
@@ -2037,8 +2095,18 @@ document.addEventListener('click',function(e){
     case 'week-set':selectWeek(+el.getAttribute('data-off'));closeModal('#mWeek');renderSchedule();paintIcons();hap('ok');break;
     case 'week-close':closeModal('#mWeek');break;
     case 'day-pick':state.date=el.getAttribute('data-date');renderSchedule();paintIcons();hap('light');break;
-    case 'pair-open':openPairSheet(el.getAttribute('data-id'));break;
-    case 'task-open':openTaskSheet(el.getAttribute('data-id'));break;
+    case 'pair-open':{
+      const id=el.getAttribute('data-id');
+      if(!pairById(id))toast('Пара больше недоступна.');
+      else openPairSheet(id);
+      break;
+    }
+    case 'task-open':{
+      const id=el.getAttribute('data-id');
+      if(db.homework.some(h=>h.id===id))openTaskSheet(id);
+      else toast('Задание больше недоступно.');
+      break;
+    }
     case 'subject-open':openSubjectSheet(el.getAttribute('data-id'));break;
     case 'goto-subject':{var s2=el.getAttribute('data-id');go('subjects');openSubjectSheet(s2);break}
     case 'task-check':{
@@ -2107,7 +2175,15 @@ document.addEventListener('click',function(e){
     case 'att-copy':copyAttendance();break;
     case 'att-delete':deleteAttendance(el.getAttribute('data-id'));break;
     case 'more-rows':state.adminLimit+=20;updateAdminRows();break;
-    case 'admin-tab':clearSelected();state.adminLimit=20;state.adminTab=el.dataset.t;state.adminQ='';renderAdmin();cascade($$('#adminBody .toolbar,#adminBody .tblwrap,#adminBody .member'));break;
+    case 'admin-tab':{
+      if(el.dataset.t===state.adminTab)break;
+      const before=$('#adminBody .subtab.on')?.getBoundingClientRect();
+      clearSelected();state.adminLimit=20;state.adminTab=el.dataset.t;state.adminQ='';renderAdmin();
+      const active=$('#adminBody .subtab.on');
+      moveTab(active,before);
+      if(e.detail===0)active?.focus({preventScroll:true});
+      cascade($$('#adminBody .toolbar,#adminBody .tblwrap,#adminBody .member,#journal .ledger,#adminBody>.card'),0,7);break;
+    }
     case 'edit-new':closeSheet();openEdit(el.getAttribute('data-kind'),'');break;
     case 'edit-open':closeSheet();openEdit(el.getAttribute('data-kind'),el.getAttribute('data-id'));break;
     case 'edit-save':saveEdit();break;
@@ -2382,6 +2458,7 @@ function init(){
     enter.disabled=true;invitation.disabled=true;alternate.disabled=true;input.disabled=true;
     resetConnection();message.textContent='Проверяем доступ…';
     try{
+      if(desktop)await preferDesktopRoute();
       await LS.login(code,proof||null);
       input.value='';form.hidden=true;alternate.hidden=invitation.hidden=true;message.textContent='Загружаем группу…';
       await synchronize(true);
@@ -2398,7 +2475,9 @@ function init(){
       const cached=LS.cached();
       if(cached)applySnapshot(cached);
       else {form.hidden=true;message.textContent='Проверяем доступ…';gate.classList.add('loading')}
-      synchronize(true)?.finally(()=>gate.classList.remove('loading'));
+      const connect=()=>synchronize(true)?.finally(()=>gate.classList.remove('loading'));
+      if(desktop&&!cached)preferDesktopRoute().then(connect,connect);
+      else connect();
     }else if(wantAutomaticLogin())login('');
   }
   mountTelegram(raw=>{

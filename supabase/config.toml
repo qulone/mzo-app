@@ -9,3 +9,7 @@ verify_jwt = false
 [functions.flight-connect]
 # Same anonymous role and RPC session checks as the direct client.
 verify_jwt = false
+
+[functions.flight-notify]
+# A private scheduler issues one-use, short-lived tickets. No client-supplied messages.
+verify_jwt = false

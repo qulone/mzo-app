@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2625.3">
+<link rel="stylesheet" href="./interface.css?v=2626.1">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -75,6 +75,14 @@
           <h1 id="heroDate"></h1>
           <div id="skyStatus"></div>
         </div>
+        <svg class="orbit" aria-hidden="true" viewBox="0 0 170 130" fill="none">
+          <g transform="rotate(-27 89 65)" stroke="currentColor">
+            <ellipse cx="89" cy="65" rx="76" ry="38" opacity=".12"/>
+            <ellipse cx="89" cy="65" rx="65" ry="30" stroke-dasharray="1 5" opacity=".24"/>
+            <path class="orbit-line" d="M13 65a76 38 0 0 0 76 38" stroke-dasharray="102 200" stroke-linecap="round"/>
+            <circle cx="89" cy="103" r="2" fill="currentColor"/>
+          </g>
+        </svg>
         <svg class="flight" aria-hidden="true" viewBox="0 0 214 150" fill="none">
   <defs>
     <linearGradient id="wing" x1="68" y1="48" x2="142" y2="92" gradientUnits="userSpaceOnUse">
@@ -277,6 +285,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2625.3"></script>
+<script type="module" src="./app.js?v=2626.1"></script>
 </body>
 </html>

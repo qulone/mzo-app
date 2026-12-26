@@ -37,6 +37,9 @@ export function calendarMotion(dir,sameWeek,previous,chosen){
     play(get('#weekGrid'),[{transform:'translateX('+dir*32+'px)',opacity:.12},{transform:'translateX(0)',opacity:1}],280);
   }
   play(get('#heroDate'),[{opacity:.25,transform:'translateY('+dir*8+'px)'},{opacity:1,transform:'translateY(0)'}],220);
+  play(get('.sky .orbit-line'),[
+    {strokeDashoffset:dir*150,opacity:.2},{strokeDashoffset:0,opacity:1}
+  ],625);
   play(get('.sky .flight'),[
     {transform:'translate(0,-50%) rotate(0)'},
     {transform:'translate('+dir*9+'px,-56%) rotate('+dir*6+'deg)',offset:.46},
@@ -96,4 +99,32 @@ export function bindMotion(sheet,close){
     const el=event.target;
     if(el.tagName==='DETAILS'&&el.open)cascade(el.querySelectorAll(':scope > :not(summary)'),0,7);
   },true);
+}
+
+// A new lesson or changed status gets a single reveal. The minute timer
+// never restarts it. Transforms stay on decorative layers, outside hit areas.
+export function shiftFocus(card){
+  if(!card||reduced())return;
+  play(card,[
+    {opacity:.55,transform:'translateY(9px) scale(.989)'},
+    {opacity:1,transform:'translateY(0) scale(1)'}
+  ],330);
+  play(card.querySelector('.was-room,.focus-state'),[
+    {opacity:0,transform:'translateX(-7px)'},{opacity:1,transform:'translateX(0)'}
+  ],290,75);
+}
+export function ringBell(icon){
+  play(icon,[0,-17,13,-8,4,0].map(angle=>({
+    transformOrigin:'50% 17%', transform:'rotate('+angle+'deg)'
+  })),490,0,'ease-in-out');
+}
+export function moveTab(button,before){
+  if(!button||!before||reduced())return;
+  const after=button.getBoundingClientRect();
+  const distance=before.left+before.width/2-after.left-after.width/2;
+  const surface=button.querySelector('.tab-surface');
+  if(surface&&after.width)play(surface,[
+    {transform:'translateX('+distance+'px) scaleX('+before.width/after.width+')'},
+    {transform:'translateX(0) scaleX(1)'}
+  ],300,0,spring);
 }

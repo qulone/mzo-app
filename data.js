@@ -1,6 +1,7 @@
 import {endpoint, publishableKey, cacheTTL} from './config.js';
 
 const messages = {
+  BOT_OFFLINE: 'Бот пока не подключён к отправке. Проверь позже.',
   LOGIN_REQUIRED: 'Войди заново. Сессия истекла или доступ отозван.',
   INVALID_CODE: 'Код не подошёл, уже использован или истёк. На другом устройстве создай новый код в профиле.',
   INVITE_REQUIRED: 'Нужно приглашение от старосты или администратора.',
@@ -91,6 +92,25 @@ async function post(path,body) {
       }
     }
   }
+}
+// Race only public health checks. A sign-in proof or device code is sent once,
+// after choosing a reachable host. Leave the existing read fallbacks intact.
+export async function preferDesktopRoute(){
+  if(!globalThis.Promise?.any||globalThis.navigator?.onLine===false)return;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),1900);
+  try{
+    const via=await Promise.any([1,2].map(async n=>{
+      const base=n===1?backup:endpoint+'/functions/v1';
+      const response=await fetch(base+'/flight-connect',{
+        method:'GET',credentials:'omit',cache:'no-store',redirect:'error',
+        signal:controller.signal,referrerPolicy:'no-referrer'
+      });
+      if(!response.ok||(await response.json())?.flight!=='ready')throw Error('UNAVAILABLE');
+      return n;
+    }));
+    route=via;
+  }catch{}finally{clearTimeout(timer);controller.abort()}
 }
 export async function checkSite(){
   if(globalThis.navigator?.onLine===false)return 'Офлайн';
