@@ -65,18 +65,20 @@ function fixture(width,stop){
     const q=s=>document.querySelector(s);
     const click=async selector=>{
       const el=q(selector);
-      if(!el||el.disabled)throw Error('Нет кнопки '+selector);
+      if(!el||el.disabled||!el.getClientRects().length)throw Error('Нет кнопки '+selector);
       el.click();await wait();
     };
-    const seen=[];
+    const seen=[],failures=[];
     async function check(name){
       await wait();
       await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished.catch(()=>{})));
-      const overflowing=[...document.querySelectorAll('.view.on,.view.on .toolbar,.view.on .tblwrap,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
+      const overflowing=[...document.querySelectorAll('.view.on,.view.on .toolbar,.view.on .tblwrap,.view.on .subtabs,.view.on .subtab,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
          .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2);
-      if(document.documentElement.scrollWidth>width+2||overflowing.length)throw Error(name+' · выход за границы '+overflowing.map(e=>e.className).join(','));
+      if(document.documentElement.scrollWidth>width+2||overflowing.length){
+        failures.push(name+' '+overflowing.map(e=>e.className+' +'+(e.scrollWidth-e.clientWidth)).join(','));
+      }
       seen.push(name);
-      notify(width+' px · '+seen.join(' ✓ ')+' ✓');
+      notify(width+' px · '+name+(failures.at(-1)?.startsWith(name+' ')?' · выход за границы':' ✓'));
       if(stop===name)await new Promise(()=>{});
     }
     await wait();
@@ -91,25 +93,35 @@ function fixture(width,stop){
     if(sub.enabled)throw Error('Отписка');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait();
     await click('#profileBtn');await check('profile');
-    await click('.topbar [data-act="admin-open"]');await check('admin');
+    await click((width>=1080?'.side':'.topbar')+' [data-act="admin-open"]');await check('admin');
     for(const tab of ['journal','members','tasks','subjects','materials','system']){
       await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);
     }
     await click('#view-admin [data-tab="schedule"]');
-    notify(width+' px · '+seen.length+' экранов ✓');
+    if(!q('#view-schedule.on'))throw Error('Возврат к расписанию');
+    notify(width+' px · '+(failures.length?'Выход за границы · '+failures.join(' / '):seen.length+' экранов ✓'));
   });
 }
-const stop=new URLSearchParams(location.search).get('screen');
+const params=new URLSearchParams(location.search);
+const stop=params.get('screen'),only=Number(params.get('width'));
 const byFrame=new Map();
 window.onmessage=({source,data})=>{
   const log=byFrame.get(source);
   if(!log||typeof data?.msg!=='string')return;
   if(!log.textContent.startsWith('Ошибка'))log.textContent=data.msg;
 };
-for(const width of [320,390,768,1280]){
+const sizes=[320,390,768,1280];
+for(const width of sizes.includes(only)?[only]:sizes){
   const column=document.createElement('section'), log=document.createElement('output'), frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts allow-forms');frame.width=width;frame.height=width===320?720:844;
   log.textContent=width+' px · загрузка';
+  if(!stop&&!only){
+    // Off-screen frames may have their animation timelines suspended by the browser.
+    const available=Math.max(54,Math.floor((window.innerWidth-72)/4));
+    const scale=Math.min(1,available/width);
+    column.style.cssText='width:'+available+'px;flex:none;overflow:hidden';
+    frame.style.cssText='transform-origin:top left;transform:scale('+scale+')';
+  }
   column.append(log,frame);document.querySelector('main').append(column);
   byFrame.set(frame.contentWindow,log);
   const target=/^[a-z]{1,14}$/.test(stop||'')?stop:'';

@@ -1,8 +1,8 @@
-import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2626.1';
-import { createNotifications, notificationRoute } from './notifications.js?v=2626.1';
+import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2626.2';
+import { createNotifications, notificationRoute } from './notifications.js?v=2626.2';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2626.1';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2626.1';
+import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2626.2';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2626.2';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -352,7 +352,7 @@ function connectionProblem(e){
   $('#copyConnection').textContent='Скопировать диагностику';
   // Fixed categories only. No raw exception, client URL, launch data or account id.
   const info=$('#connectionInfo');
-  const summary='PL 2626.1 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
+  const summary='PL 2626.2 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
   info.textContent=summary;
   checkSite().then(status=>{
     if(connectionAttempt!==n)return;

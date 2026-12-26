@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bindMotion, cascade} from '../motion.js';
+import {bindMotion, cascade, moveTab} from '../motion.js';
 
 test('motion respects the system preference and interrupts old animations',()=>{
   let reduce=true,started=0,cancelled=0;
@@ -34,4 +34,15 @@ test('downward pull dismisses an open mobile sheet but buttons, horizontal moves
   window.innerWidth=1366;
   send('pointerdown',0,0);send('pointermove',0,130);send('pointerup',0,130);
   assert.equal(closed,1);
+});
+
+test('the admin selection slides in a row and settles in place across rows',()=>{
+  let frame;
+  globalThis.window={matchMedia:()=>({matches:false})};
+  const surface={animate(keyframes){frame=keyframes[0];return {cancel(){}}}};
+  const button={querySelector:()=>surface,getBoundingClientRect:()=>({left:35,top:40,width:100,height:44})};
+  moveTab(button,{top:40,left:145,width:80});
+  assert.equal(frame.transform,'translateX(100px) scaleX(0.8)');
+  moveTab(button,{top:87,left:145,width:80});
+  assert.equal(frame.transform,'scale(.89)');
 });

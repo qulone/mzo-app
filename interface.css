@@ -212,6 +212,8 @@ html.dark .flight{filter:grayscale(1) contrast(1.09) brightness(1.16) drop-shado
   border-radius:0;border:0;border-top:1px solid var(--line);background:none;box-shadow:none;color:var(--tx);
 }
 #dayList .pair .time{gap:2px}
+#dayList .pair .arrow{right:3px}
+#dayList .pair h3{padding-right:24px}
 #dayList .time .tag{height:auto;min-height:18px;margin-top:3px;color:var(--tx3);background:none;padding:0;font-size:11px}
 #dayList .pair .time::after{display:none}
 #dayList .pair .meta{gap:4px;margin-top:7px}
@@ -627,6 +629,18 @@ html.dark{--panel-glow:#ffffff0b;--silver:#42444b;--halo:#9bb2f420;--mist-ink:#b
 .tab-surface{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
 #adminBody .subtab.on .tab-surface{background:var(--tx)}
 #adminBody .subtab:focus-visible{outline-offset:-3px}
+@media(min-width:701px) and (max-width:920px){
+  #adminBody .subtab{padding-inline:7px}
+}
+@media(max-width:700px){
+  #adminBody .subtabs{flex-wrap:wrap;border-radius:22px}
+  #adminBody .subtab{padding:4px 2px;min-width:0;height:auto;min-height:44px;
+    flex:1 1 auto;font-size:clamp(11.5px,3.55vw,14px);white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  /* The first three shortcuts share a row. Editors have only four sections. */
+  #adminBody .subtab:nth-last-child(n+5){flex-basis:calc((100% - 6px)/3)}
+  #adminBody .subtab:first-child:nth-last-child(4),
+  #adminBody .subtab:first-child:nth-last-child(4)~.subtab{flex-basis:calc((100% - 3px)/2)}
+}
 #adminBody .toolbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;margin-bottom:12px}
 #adminBody .toolbar .inp{min-width:0;min-height:46px;width:100%}
 #adminBody .toolbar .btn{min-height:46px;border-radius:15px}

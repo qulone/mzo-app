@@ -123,7 +123,12 @@ export function moveTab(button,before){
   const after=button.getBoundingClientRect();
   const distance=before.left+before.width/2-after.left-after.width/2;
   const surface=button.querySelector('.tab-surface');
-  if(surface&&after.width)play(surface,[
+  if(!surface||!after.width)return;
+  if(Math.abs(before.top-after.top)>after.height/2){
+    play(surface,[{opacity:.3,transform:'scale(.89)'},{opacity:1,transform:'scale(1)'}],240,0,spring);
+    return;
+  }
+  play(surface,[
     {transform:'translateX('+distance+'px) scaleX('+before.width/after.width+')'},
     {transform:'translateX(0) scaleX(1)'}
   ],300,0,spring);
