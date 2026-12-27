@@ -820,3 +820,12 @@ button:active{transition-duration:var(--press)}
 #searchResults .section-caption{margin-top:14px;color:var(--signal)}
 #searchResults .result{min-height:56px;overflow-wrap:anywhere}
 #searchResults mark{color:var(--signal);background:var(--signal-bg);border-radius:4px;padding:0 2px}
+
+/* Pair details and explicit material formats */
+#editBody [hidden]{display:none!important}
+.edit-options{min-width:0;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.edit-options summary{padding:14px 0;cursor:pointer;font-size:14px;font-weight:600;line-height:1.35}
+.edit-options[open]{padding-bottom:10px}
+.edit-options .field{margin:8px 0;display:block}
+#editBody .row>.field{min-width:0}
+#editBody .inp{max-width:100%;min-width:0}

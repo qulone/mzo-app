@@ -81,7 +81,7 @@ function fixture(width,stop,theme){
     async function check(name){
       await wait();
       await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished.catch(()=>{})));
-      const overflowing=[...document.querySelectorAll('.view.on,.view.on .task-quick,.view.on .toolbar,.view.on .tblwrap,.view.on .subtabs,.view.on .subtab,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
+      const overflowing=[...document.querySelectorAll('.modal.on .mb,.modal.on .row,.view.on,.view.on .task-quick,.view.on .toolbar,.view.on .tblwrap,.view.on .subtabs,.view.on .subtab,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
          .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2);
       if(document.documentElement.scrollWidth>width+2||overflowing.length){
         failures.push(name+' '+overflowing.map(e=>e.className+' +'+(e.scrollWidth-e.clientWidth)).join(','));
@@ -135,9 +135,22 @@ function fixture(width,stop,theme){
     if(q('#sheet.on')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait()}
     await click('#profileBtn');await check('profile');
     await click((width>=1080?'.side':'.topbar')+' [data-act="admin-open"]');await check('admin');
+    await click('[data-act=edit-new][data-kind=pair]');await check('newPair');
+    if(q('#fDate').value!=='2027-02-08'||q('#fTeacher').getClientRects().length)throw Error('Форма пары');
+    await click('.edit-options summary');await check('pairDetails');await click('[data-act=edit-close]');
     for(const tab of ['journal','members','tasks','subjects','materials','system']){
       if(width<768&&['tasks','subjects','materials','system'].includes(tab))await click('[data-act="admin-more"]');
       await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);
+      if(tab==='materials'){
+        await click('[data-act=edit-new][data-kind=material]');
+        for(const [type,control] of [['link','fUrl'],['note','fBody'],['photo','fFiles']]){
+          q('#fKind').value=type;q('#fKind').dispatchEvent(new Event('change'));
+          const visible=['fUrl','fBody','fFiles'].filter(k=>q('#'+k).getClientRects().length);
+          if(visible.join(',')!==control)throw Error('Формат '+type);
+          await check('material'+type);
+        }
+        await click('[data-act=edit-close]');
+      }
     }
     await click('#view-admin [data-tab="schedule"]');
     if(!q('#view-schedule.on'))throw Error('Возврат к расписанию');

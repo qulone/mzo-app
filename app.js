@@ -3,7 +3,7 @@ import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, 
 import { createNotifications, notificationRoute } from './notifications.js?v=2627.3';
 import { launchContext, signalReady, telegramHost } from './launch.js';
 import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.3';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2627.3';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,calendarPreview,changeNotes,parseGroupTable,tableHeader,overlaps} from './daily.js?v=2627.3';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -173,6 +173,9 @@ function weekRange(off){var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate(
 function isoWeek(d){var t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()+3-((t.getDay()+6)%7));var f=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-f)/864e5-3+((f.getDay()+6)%7))/7)}
 function weekKind(off){return isoWeek(weekMonday(off))%2===1?'числитель':'знаменатель'}
 function isNumeratorDate(ds){return isoWeek(mondayOf(parseISO(ds)))%2===1}
+function pairSubject(r){
+  return r.subject_id||sid(r.subject);
+}
 function pairVisible(r){if(!myGroup(r,selectedGroup))return false;if(!r.w||r.w==='both')return true;return (r.w==='num')===isNumeratorDate(r.date)}
 function pairsOn(ds){return (byDate.get(ds)||[]).filter(pairVisible).sort(function(a,b){return String(a.time_start).localeCompare(String(b.time_start))})}
 function weekCount(off){var m=weekMonday(off),s=new Date(m);s.setDate(m.getDate()+6);var a=iso(m),b=iso(s);return db.schedule.filter(function(r){return r.date>=a&&r.date<=b&&pairVisible(r)&&livePair(r)}).length}
@@ -700,6 +703,7 @@ function renderAttList(){
     '<span class="when">'+esc(a.time)+'</span>'+deleteButton(a)+'</div>').join(''):'<div class="empty">Пока нет отметок</div>';
 }
 function deleteButton(a){
+  if(a.member_id===me?.id)return '';
   return '<button class="mini danger" data-act="att-delete" data-id="'+esc(a.id)+'" aria-label="Удалить отметку">'+ic('trash',15)+'</button>'
 }
 function copyAttendance(){
@@ -957,7 +961,7 @@ function renderSchedule(){
     b.dataset.act='day-pick';b.dataset.date=ds;b.setAttribute('aria-pressed',String(ds===state.date));
     b.setAttribute('aria-label',WDL[day.getDay()]+', '+fdate(ds)+', '+n+' '+plural(n,'пара','пары','пар'));
     b.innerHTML='<i class="date-surface" aria-hidden="true"></i><span class="n">'+WD[day.getDay()]+'</span><span class="d">'+day.getDate()+'</span>'+
-      '<span class="c">'+rows.slice(0,5).map(r=>'<i style="'+ink(sid(r.subject))+'"></i>').join('')+'</span>';
+      '<span class="c">'+rows.slice(0,5).map(r=>'<i style="'+ink(pairSubject(r))+'"></i>').join('')+'</span>';
     grid.appendChild(b);
   }
   renderDay();
@@ -981,7 +985,7 @@ function renderDay(){
     return;
   }
   const line=r=>{
-    const sid0=sid(r.subject),id=esc(r.id),live=current(r);
+    const sid0=pairSubject(r),id=esc(r.id),live=current(r);
     const before=active[active.indexOf(r)-1];
     const gap=before?toMin(r.time_start)-toMin(before.time_end):0;
     const length=Math.max(1,toMin(r.time_end)-toMin(r.time_start));
@@ -1023,7 +1027,7 @@ function bindCalendar(){
   calendar.addEventListener('click',e=>{if(swiped){e.stopPropagation();swiped=false}},true);
 }
 function teachersFor(subject){
-  const all=db.schedule.filter(pair=>pairVisible(pair)&&livePair(pair)&&sid(pair.subject)===subject.id);
+  const all=db.schedule.filter(pair=>pairVisible(pair)&&livePair(pair)&&pairSubject(pair)===subject.id);
   const upcoming=all.filter(pair=>pair.date>=todayISO());
   return [...new Set((upcoming.length?upcoming:all).map(pair=>pair.teacher).filter(Boolean))].join(' · ');
 }
@@ -1033,7 +1037,7 @@ const symbols=new Map(Object.entries({
 }));
 function subjectCard(s){
   const files=db.materials.filter(m=>m.subject===s.id).length;
-  const next=mainPair(db.schedule.filter(p=>pairVisible(p)&&sid(p.subject)===s.id),todayISO(),localTime());
+  const next=mainPair(db.schedule.filter(p=>pairVisible(p)&&pairSubject(p)===s.id),todayISO(),localTime());
   const pinned=state.pinsSubject.has(s.id),id=esc(s.id);
   const mark=symbols.get(s.id)||(code(s.id)==='··'?s.name.slice(0,2).toUpperCase():code(s.id));
   const subtitle=coursePassed(state.passed,s.id,studyTerm)?'Сдано':next?fdate(next.date):'';
@@ -1052,7 +1056,7 @@ function renderSubjects(){
     return (s.name+' '+teachersFor(s)+' '+(s.auto||'')+' '+(s.teacher||'')+' '+(s.lessons||'')+' '+(s.exam||'')+' '+(s.cheat||'')).toLowerCase().indexOf(q)>=0;
   });
   function matN(id){return db.materials.filter(function(m){return m.subject===id}).length}
-  function hasExam(id){return db.schedule.some(function(r){return r.type==='Экзамен'&&sid(r.subject)===id})}
+  function hasExam(id){return db.schedule.some(function(r){return r.type==='Экзамен'&&pairSubject(r)===id})}
   if(state.subjSort==='name')list.sort(function(a,b){return a.name.localeCompare(b.name,'ru')});
   if(state.subjSort==='exam')list.sort(function(a,b){return (hasExam(b.id)-hasExam(a.id))||a.name.localeCompare(b.name,'ru')});
   if(state.subjSort==='materials')list.sort(function(a,b){return matN(b.id)-matN(a.id)});
@@ -1162,7 +1166,7 @@ function renderSession(){
   $('#assessments').innerHTML=confirmed?fold('composition','book','Предметы с аттестацией',roster.map(s=>
     '<button class="prep-line" data-act="subject-open" data-id="'+esc(s.id)+'">'+esc(s.name)+ic(coursePassed(state.passed,s.id,studyTerm)?'verify':'right',16)+'</button>').join(''),String(roster.length)):
     '<p class="muted">Состав уточняется. Прогресс появится после сверки списка.</p>';
-  const dates=db.schedule.filter(r=>termOf(r.date)===studyTerm&&pairVisible(r)&&livePair(r)&&['Экзамен','Зачёт','Консультация','Пересдача'].includes(r.type)).map(r=>({id:r.id,type:r.type,end:r.time_end,d:r.date,s:sid(r.subject)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
+  const dates=db.schedule.filter(r=>termOf(r.date)===studyTerm&&pairVisible(r)&&livePair(r)&&['Экзамен','Зачёт','Консультация','Пересдача'].includes(r.type)).map(r=>({id:r.id,type:r.type,end:r.time_end,d:r.date,s:pairSubject(r)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
   var sorted=SESSION_EVENTS.filter(x=>(x.d?termOf(x.d):x.term||'2026-autumn')===studyTerm&&!dates.some(y=>x.s===y.s&&(x.d===y.d||!x.d))).concat(dates).sort(function(a,b){return (a.d||'9999').localeCompare(b.d||'9999')});
   var next=null;sorted.forEach(function(e){if(!next&&(e.type==='Экзамен'||/^Экзамен/.test(e.n))&&(e.d>todayISO()||e.d===todayISO()&&(!e.end||e.end>localTime())))next=e});
   const doneS=roster.filter(s=>coursePassed(state.passed,s.id,studyTerm)).length,totS=roster.length;
@@ -1422,8 +1426,8 @@ function openEdit(kind,id){
   var body='',title='',lead='';
   if(kind==='pair'){
     var r=null;db.schedule.forEach(function(x){if(x.id===id)r=x});
-    title=r?'Изменить пару':'Новая пара';lead='Расписание группы. Поля «числитель/знаменатель» скрывают пару на чужой неделе.';
-    body='<div class="row"><div class="field" style="flex:1"><label>Дата</label><input class="inp" type="date" id="fDate" value="'+esc(r?r.date:todayISO())+'"></div>'+
+    title=r?'Изменить пару':'Новая пара';lead='Время по Москве. Изменения увидит группа.';
+    body='<div class="row"><div class="field" style="flex:1"><label>Дата</label><input class="inp" type="date" id="fDate" value="'+esc(r?r.date:state.date)+'"></div>'+
     '<div class="field" style="flex:1"><label>Тип</label><select class="inp" id="fType">'+[...new Set(['ЛК','ПЗ','ЛР','Экзамен','Зачёт','Коллоквиум','Доп. ПЗ','Пересдача','Консультация',r?.type].filter(Boolean))].map(function(t){return '<option'+(r&&r.type===t?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></div></div>'+
     '<div class="row"><div class="field" style="flex:1"><label>Начало</label><input class="inp" type="time" id="fStart" value="'+esc(r?r.time_start:'09:00')+'"></div>'+
     '<div class="field" style="flex:1"><label>Конец</label><input class="inp" type="time" id="fEnd" value="'+esc(r?r.time_end:'10:30')+'"></div></div>'+
@@ -1452,19 +1456,51 @@ function openEdit(kind,id){
     '<div class="field"><label>Фишка предмета</label><input class="inp" id="fSc" value="'+esc(s?s.sc:'')+'"></div>';
   } else {
     var m=null;db.materials.forEach(function(x){if(x.id===id)m=x});
-    title=m?'Изменить материал':'Новый материал';lead='Ссылка, файл из архива группы или фото с пары.';
+    title=m?'Изменить материал':'Новый материал';lead='Выбери один формат. Фотографии сохраняются отдельными записями.';
     var cats=['Домашнее задание','К сессии / Билеты','Конспект / С пары','Лекции','Задачник','Образцы','Экзамен','Закон','КР','Теория','Практика','Лабы','Книги','Шпаргалки'];
     body='<div class="field"><label>Предмет</label><select class="inp" id="fSubject">'+subjectOptions(m?m.subject:'')+'</select></div>'+
     '<div class="field"><label>Категория</label><select class="inp" id="fCategory">'+cats.map(function(c){return '<option'+(m&&m.category===c?' selected':'')+'>'+c+'</option>'}).join('')+'</select></div>'+
     '<div class="field"><label>Название</label><input class="inp" id="fCaption" value="'+esc(m?m.caption:'')+'" placeholder="Давыдов: 245 задач"></div>'+
-    '<div class="field"><label>Ссылка (можно пусто)</label><input class="inp" id="fUrl" value="'+esc(m&&m.kind!=='photo'?m.url:'')+'" placeholder="https://…"></div>'+
-    '<div class="field"><label>Фото с пары (необязательно)</label><input class="inp" type="file" id="fFiles" accept="image/*" multiple style="padding:9px;height:auto"></div>'+
+    '<div class="field"><label>Ссылка</label><input class="inp" id="fUrl" value="'+esc(m&&m.kind!=='photo'?m.url:'')+'" placeholder="https://…"></div>'+
+    '<div class="field"><label>Фото с пары</label><input class="inp" type="file" id="fFiles" accept="image/*" multiple style="padding:9px;height:auto"></div>'+
     '<div class="prog"><i id="upBar" style="width:0"></i></div><div style="font-size:11.5px;color:var(--tx2)" id="upStatus">До 5 фотографий. Сжатие перед загрузкой.</div>';
   }
   if(dailyReady()&&kind==='pair')body+=briefFields(r);
   if(dailyReady()&&kind==='task')body+=groupInput(t?.subgroup);
-  if(kind==='material')body+='<label class="field">Текст материала<textarea id="fBody" class="inp" placeholder="Вместо ссылки можно оставить текст">'+esc(m?.body||'')+'</textarea></label>';
+  if(kind==='material')body+='<label class="field">Текст материала<textarea id="fBody" class="inp" placeholder="Введи текст">'+esc(m?.body||'')+'</textarea></label>';
   $('#editTitle').textContent=title;$('#editLead').textContent=lead;$('#editBody').innerHTML=body;setGroupField();
+  if(kind==='pair'){
+    const details=document.createElement('details');
+    details.className='edit-options';
+    details.innerHTML='<summary>Преподаватель, неделя и подготовка</summary>';
+    for(const key of ['fTeacher','fWeek','fNote','fStatus','fPlan','fQuestions','fSource']){
+      const field=$('#'+key)?.closest('.field');if(field)details.append(field);
+    }
+    $('#editBody').append(details);
+  }
+  if(kind==='material'){
+    const field=document.createElement('label');
+    field.className='field';
+    field.innerHTML='Формат<select id="fKind" class="inp"><option value="link">Ссылка</option><option value="note">Текст</option><option value="photo">Фото</option></select>';
+    $('#fUrl').closest('.field').before(field);
+    const format=$('#fKind');
+    format.value=m?.kind==='photo'?'photo':m?.body?'note':'link';
+    format.disabled=!!m;
+    const update=()=>{
+      const photo=format.value==='photo';
+      $('#fUrl').closest('.field').hidden=format.value!=='link';
+      $('#fBody').closest('.field').hidden=format.value!=='note';
+      $('#fFiles').closest('.field').hidden=!photo||!!m;
+      $('#upBar').parentElement.hidden=!photo||!!m;
+      $('#upStatus').hidden=!photo;
+      if(photo&&m)$('#upStatus').textContent='Фото сохранится. Для нового снимка создай отдельный материал.';
+    };
+    format.addEventListener('change',update);update();
+  }
+  for(const label of $$('#editBody .field>label')){
+    const control=label.parentElement.querySelector('input,textarea,select');
+    if(control?.id)label.htmlFor=control.id;
+  }
   openModal('#mEdit');
   setTimeout(function(){var f=$('#editBody input,#editBody textarea,#editBody select');if(f&&window.innerWidth>=1080&&$('#mEdit').classList.contains('on'))f.focus()},120);
 }
@@ -1480,9 +1516,20 @@ function saveEdit(){
       Object.assign(row,{teacher_status:fv('fStatus'),plan:fv('fPlan').trim(),questions:fv('fQuestions').trim(),source_link:fv('fSource').trim(),subgroup:sid(row.subject)==='lang'?fv('fSubgroup').trim():''});
       if(row.source_link&&!/^https:\/\/t\.me\/[A-Za-z0-9_+/-]+(?:\?\S*)?$/.test(row.source_link))return toast('Вставь ссылку на сообщение вида https://t.me/…','err');
     }
+    if(!fv('fStart')||!fv('fEnd'))return toast('Укажи начало и конец пары','err');
     if(toMin(row.time_start)>=toMin(row.time_end)){toast('Конец пары должен быть позже начала','err');return}
     if(!row.date||!row.subject){toast('Нужны дата и предмет','err');return}
-    saveRow('schedule',row).then(function(ok){if(ok){closeModal('#mEdit');toast('Пара сохранена','ok')}});
+    if(row.w!=='both'&&(row.w==='num')!==isNumeratorDate(row.date)){
+      $('#fWeek').closest('details').open=true;$('#fWeek').focus();
+      return toast('Пара скрылась бы на эту дату. Проверь неделю.','err');
+    }
+    const save=()=>saveRow('schedule',row).then(ok=>{if(ok){closeModal('#mEdit');toast('Пара сохранена','ok')}});
+    const old=db.schedule.find(x=>x.id===row.id);
+    const changed=!old||['date','time_start','time_end','subgroup','w'].some(k=>(old[k]||'')!==(row[k]||''))||!livePair(old);
+    const other=changed&&db.schedule.find(x=>x.id!==row.id&&overlaps(row,x)&&
+      (!x.w||x.w==='both'||(x.w==='num')===isNumeratorDate(x.date)));
+    if(other)return askConfirm('Пары пересекаются',other.time_start+'–'+other.time_end+' · '+other.subject+' уже есть. Сохранить обе пары?', 'Оставить обе',save);
+    save();
   } else if(k==='task'){
     var u=$('#fUrgent');
     var t={id:editCtx.id||uid('hw'),subject:fv('fSubject'),text:fv('fText').trim(),deadline:fv('fDeadline'),urgent:u?u.checked:false};
@@ -1501,13 +1548,15 @@ function saveEdit(){
     var files=$('#fFiles')&&$('#fFiles').files?Array.prototype.slice.call($('#fFiles').files):[];
     var cap=fv('fCaption').trim();
     if(!cap){toast('Введите название','err');return}
-    if(files.length>5){toast('Выбери до пяти фото','err');return}if(files.length){uploadMaterials(files,cap);return}
-    var m={id:editCtx.id||uid('ln'),subject:fv('fSubject'),category:fv('fCategory'),caption:cap,url:fv('fUrl').trim(),kind:'link'};
-    if(m.url&&!safeLink(m.url)){toast('Нужна ссылка с http или https','err');return}
-    const original=db.materials.find(r=>r.id===m.id);
-    if(original&&original.kind==='photo'&&!m.url){m.kind='photo';m.url=original.url}
-    if(!m.url&&m.kind!=='photo'){m.body=fv('fBody').trim();m.kind='note'}
-    if(!m.url&&!m.body&&m.kind!=='photo'){toast('Добавь ссылку или текст','err');return}
+    const kind=fv('fKind');
+    if(kind==='photo'&&!editCtx.id){
+      if(!files.length||files.length>5)return toast('Выбери от одной до пяти фотографий','err');
+      return uploadMaterials(files,cap);
+    }
+    var m={id:editCtx.id||uid('ln'),subject:fv('fSubject'),category:fv('fCategory'),caption:cap,
+      url:kind==='link'?fv('fUrl').trim():'',body:kind==='note'?fv('fBody').trim():'',kind};
+    if(kind==='link'&&!safeLink(m.url))return toast('Нужна ссылка с http или https','err');
+    if(kind==='note'&&!m.body)return toast('Введи текст материала','err');
     saveRow('materials',m).then(ok=>{if(ok){closeModal('#mEdit');toast('Материал сохранён','ok')}});
   }
 }
@@ -1737,7 +1786,7 @@ function renderBrief(){
   if(chosen===today||chosen===tomorrow){
     if(term&&term.first>chosen)html+=termButton(term);
     const action=(act,tab,label,icon)=>'<button data-act="'+act+'" data-tab="'+tab+'">'+ic(icon,15)+esc(label)+ic('right',13)+'</button>';
-    const getReady=db.homework.filter(h=>!isDone(h)&&pairsOn(tomorrow).some(r=>livePair(r)&&sid(r.subject)===h.subject)&&(!h.deadline||h.deadline===tomorrow));
+    const getReady=db.homework.filter(h=>!isDone(h)&&pairsOn(tomorrow).some(r=>livePair(r)&&pairSubject(r)===h.subject)&&(!h.deadline||h.deadline===tomorrow));
     const count=new Set([...due,...getReady].map(x=>x.id)).size;
     const laterRows=pairsOn(tomorrow).filter(livePair);
     const plan=chosen===tomorrow||count||nowMin()>=1080&&laterRows.length;
@@ -1790,7 +1839,7 @@ function prepItems(items){
 function prepTomorrow(){
   const day=dateAfter(todayISO()),rows=pairsOn(day).filter(livePair);
   const pending=db.homework.filter(h=>!isDone(h)&&((h.deadline&&h.deadline>=todayISO()&&h.deadline<=day)||
-    (rows.some(r=>sid(r.subject)===h.subject)&&(!h.deadline||h.deadline===day))));
+    (rows.some(r=>pairSubject(r)===h.subject)&&(!h.deadline||h.deadline===day))));
   const summary=rows.length?rows.length+' '+plural(rows.length,'пара','пары','пар')+' · '+rows[0].time_start+' – '+rows.at(-1).time_end:selectedDay(day).kind==='free'?'На завтра пар нет':'Пары не подтверждены';
   openSheet('На завтра · '+fdate(day),'<div class="tomorrow-head">'+ic('calendar',19)+'<b>'+esc(summary)+'</b></div>'+
     '<div class="card"><div class="ct">Подготовка</div>'+(prepItems(pending)||'<p class="muted">Ближайших заданий нет</p>')+'</div>'+
@@ -1806,7 +1855,7 @@ function materialRow(m){
 }
 function openPairSheet(id){
   const r=pairById(id);if(!r)return;
-  const subject=sid(r.subject),course=db.subjects.find(x=>x.id===subject);
+  const subject=pairSubject(r),course=db.subjects.find(x=>x.id===subject);
   const pending=db.homework.filter(h=>subject&&h.subject===subject&&!isDone(h)),materials=db.materials.filter(m=>subject&&m.subject===subject);
   const status=Object.entries(teacherStates).map(([v,label])=>'<button data-act="status" data-id="'+esc(id)+'" data-value="'+v+
     '" data-revision="'+r.revision+'" aria-pressed="'+(v===(r.teacher_status||'unknown'))+'">'+esc(label)+'</button>').join('');
@@ -2022,32 +2071,73 @@ async function loadCalendar(file){
     const parse=/\.(csv|tsv)$/i.test(file.name)?parseGroupTable:/\.ics$/i.test(file.name)?reader.parseCalendar:reader.parseMai;
     const rows=reader.mergeRows(parse(await file.text(),timetable?.code||me.group.replace('МЗО','М3О')));
     if(me?.id!==session||!canManage())return;
-    const {fresh,conflicts}=fileChanges(rows,db.schedule,todayISO());
-    const show=(r)=>'<p class="event">'+esc([fdate(r.date)+' '+r.date.slice(0,4),r.time_start+'–'+r.time_end,r.type,r.subject,r.room,r.teacher].filter(Boolean).join(' · '))+'</p>';
-    pendingFile={rows:fresh.slice(0,150),session};
-    openSheet('Проверить импорт','<div class="card"><b>'+esc(me.group)+'</b><p>Новые · '+fresh.length+' · Пересечения · '+conflicts.length+'</p>'+
-      '<p class="muted">Прошедшие, совпавшие и пересекающиеся пары не добавятся. За один раз до 150 записей.</p></div>'+
-      (fresh.length?'<button class="btn" data-act="calendar-apply">Добавить · '+pendingFile.rows.length+'</button>':'')+
-      '<div>'+pendingFile.rows.map(show).join('')+'</div>'+
-      (conflicts.length?'<details><summary>Пропущенные пересечения</summary>'+conflicts.map(show).join('')+'</details>':''));
+    pendingFile={rows,session};
+    reviewCalendar();
   }catch(e){toast(e.message==='GROUP'?'Это файл другой группы':e.message==='SIZE'?'Слишком большой файл':e.message==='TABLE'?'Проверь шапку, даты и время в таблице':'Проверь файл группы. Подойдут JSON МАИ, ICS, CSV или TSV','err')}
 }
+function reviewCalendar(){
+  const p=pendingFile;
+  if(!p||!canManage()||p.session!==me.id)return;
+  const report=calendarPreview(p.rows,db.schedule,todayISO(),localTime());
+  const {fresh,past,conflicts,same,parallel,missing,moved}=report;
+  const line=r=>esc([fdate(r.date)+' '+r.date.slice(0,4),r.time_start+'–'+r.time_end,r.type,r.subject,r.room,r.teacher,r.subgroup].filter(Boolean).join(' · '));
+  const show=r=>'<p class="event">'+line(r)+'</p>';
+  const diff=({row,hits})=>'<div class="card"><small>В файле</small>'+show(row)+'<small>В группе</small>'+hits.map(show).join('')+'</div>';
+  const section=(title,rows,render=show)=>rows.length?'<details class="edit-options"><summary>'+title+' · '+rows.length+'</summary>'+rows.map(render).join('')+'</details>':'';
+  p.study=LS.study;p.batch=fresh.slice(0,150);p.busy=false;
+  openSheet('Проверить импорт','<div class="card"><b>'+esc(me.group)+'</b><p>Новые · '+fresh.length+' · Совпали · '+same.length+' · Прошли · '+past.length+'</p>'+
+    '<p class="muted">Добавятся только новые пары. Изменения и пропуски проверь вручную. Сохранённые занятия останутся на месте.</p></div>'+
+    (fresh.length?'<button class="btn" data-act="calendar-apply">Добавить · '+p.batch.length+(fresh.length>150?' из '+fresh.length:'')+'</button>':'')+
+    section('Пересечения с расписанием',conflicts,diff)+section('Возможный перенос',moved,diff)+
+    (parallel.length?'<details class="edit-options" open><summary>Одновременные пары в файле · '+parallel.length+'</summary>'+
+      '<p>Эти пары пропущены. Для параллельных занятий по английскому укажи разные подгруппы и проверь ещё раз.</p>'+
+      parallel.map(r=>show(r)+(sid(r.subject)==='lang'?'<label class="field">Подгруппа<input class="inp" data-parallel="'+p.rows.indexOf(r)+'" maxlength="80" value="'+esc(r.subgroup||'')+'"></label>':'')).join('')+
+      (parallel.some(r=>sid(r.subject)==='lang')?'<button class="btn ghost" data-act="calendar-review">Проверить ещё раз</button>':'')+'</details>':'')+
+    section('Нет точного совпадения в файле за эти дни',missing)+section('Уже есть',same)+section('Прошедшие',past)+
+    (fresh.length?'<h3>К добавлению</h3>'+p.batch.map(show).join(''):'<p>Новых пар без пересечений нет.</p>'));
+  $('#sheetBody').scrollTop=0;
+}
+function updateParallel(){
+  const p=pendingFile;if(!p||p.busy)return;
+  for(const field of $$('#sheetBody [data-parallel]'))p.rows[Number(field.dataset.parallel)].subgroup=field.value.trim();
+  reviewCalendar();
+}
 async function importCalendar(){
-  if(!canManage()||!pendingFile?.rows.length||pendingFile.session!==me.id)return;
-  const {fresh}=fileChanges(pendingFile.rows,db.schedule,todayISO());
-  if(fresh.length!==pendingFile.rows.length)return toast('Расписание изменилось. Открой файл ещё раз.','err');
-  pendingFile=null;
-  const rows=fresh.map(r=>({...r,id:filePairId(me.group_id,r),w:'both',revision:0,note:''}));
-  const result=await mutate('save',{table:'schedule',rows});
-  if(result){closeSheet();go('schedule');jumpDay(fresh[0].date);toast('Добавлено · '+result.length,'ok')}
-  else closeSheet();
+  const p=pendingFile;
+  if(!canManage()||!p?.batch.length||p.session!==me.id||p.busy)return;
+  if($$('#sheetBody [data-parallel]').some(f=>f.value.trim()!==(p.rows[Number(f.dataset.parallel)].subgroup||'')))return updateParallel();
+  p.busy=true;
+  const btn=$('[data-act=calendar-apply]');btn.disabled=true;
+  try{
+    if(syncing)await syncing;
+    await synchronize();
+    if(p!==pendingFile||!canManage()||p.session!==me.id)return;
+    const fresh=calendarPreview(p.rows,db.schedule,todayISO(),localTime()).fresh;
+    if(p.study!==LS.study||JSON.stringify(fresh.slice(0,150))!==JSON.stringify(p.batch)){
+      reviewCalendar();toast('Расписание обновилось. Проверь список ещё раз.');return;
+    }
+    const rows=p.batch.map(r=>({...r,id:uid('file'),w:'both',revision:0,note:''}));
+    const args={table:'schedule',rows};
+    if(p.study!=null)args.expected_study=p.study;
+    const result=await mutate('save',args);
+    if(p!==pendingFile||!result)return;
+    toast('Добавлено · '+result.length,'ok');
+    if(fresh.length>rows.length){
+      if(syncing)await syncing;
+      if(p!==pendingFile)return;
+      if(!rows.every(row=>db.schedule.some(x=>x.id===row.id))){
+        closeSheet();toast('Проверь обновление группы перед следующим импортом.');return;
+      }
+      reviewCalendar();
+    }else{closeSheet();go('schedule');jumpDay(rows[0].date)}
+  }finally{p.busy=false;btn.disabled=false}
 }
 
 function openSubjectSheet(id){
   var s=null;db.subjects.forEach(function(x){if(x.id===id)s=x});if(!s)return;
   var photos=db.materials.filter(function(m){return m.subject===id&&m.kind==='photo'});state.subjPhotos=photos;
   var links=db.materials.filter(function(m){return m.subject===id&&m.kind!=='photo'});
-  var rel=db.schedule.filter(function(r){return pairVisible(r)&&livePair(r)&&sid(r.subject)===id&&(r.date>todayISO()||r.date===todayISO()&&r.time_end>localTime())}).sort(byStart).slice(0,4);
+  var rel=db.schedule.filter(function(r){return pairVisible(r)&&livePair(r)&&pairSubject(r)===id&&(r.date>todayISO()||r.date===todayISO()&&r.time_end>localTime())}).sort(byStart).slice(0,4);
   var tasks=db.homework.filter(h=>h.subject===id&&!isDone(h));
   let html='';
   const extra=fold('rules','trophy','Правила и зачёт',block('trophy','Автомат и зачёт',s.auto)+block('person','Слова преподавателя',s.teacher))+
@@ -2230,6 +2320,7 @@ document.addEventListener('click',function(e){
     case 'feed-refresh':reviewFeed('refresh');break;
     case 'feed-bulk':reviewFeed('add_new');break;
     case 'feed-accept':reviewFeed('accept',el.dataset.id);break;
+    case 'calendar-review':updateParallel();break;
     case 'calendar-apply':importCalendar();break;
     case 'first-class':closeSheet();if(state.tab!=='schedule')go('schedule');jumpDay(el.dataset.date);break;
     case 'nav':go(el.getAttribute('data-tab'),!!el.closest('.tabbar,.side,.topbar'));hap('light');break;
