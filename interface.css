@@ -729,3 +729,8 @@ html.dark{--panel-glow:#ffffff0b;--silver:#42444b;--halo:#9bb2f420;--mist-ink:#b
   #brief .day-focus,.bot-link,.bot-summary{background:var(--s1)}
   #brief .day-focus::after,.orbit{display:none}
 }
+
+.diagnostics{font-size:13px;text-align:center;color:var(--tx2)}
+.diagnostics summary{padding:12px;cursor:pointer}
+#entryKind{font-size:15px;margin-bottom:6px}
+#loginForm [hidden]{display:none}

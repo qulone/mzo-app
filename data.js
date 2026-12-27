@@ -1,6 +1,9 @@
 import {endpoint, publishableKey, cacheTTL} from './config.js';
 
 const messages = {
+  RPC_TIMEOUT: 'Проверка входа заняла слишком много времени. Открой приложение заново через бота.',
+  RPC_UNAVAILABLE: 'Сервис входа временно недоступен. Открой приложение заново через бота.',
+  TELEGRAM_EXPIRED: 'Подтверждение устарело. Закрой приложение и снова открой его через меню бота.',
   BOT_OFFLINE: 'Бот пока не подключён к отправке. Проверь позже.',
   LOGIN_REQUIRED: 'Войди заново. Сессия истекла или доступ отозван.',
   INVALID_CODE: 'Код не подошёл, уже использован или истёк. На другом устройстве создай новый код в профиле.',
@@ -57,7 +60,7 @@ async function request(path,body,via,timeout){
     const data=await response.json();
     if(!response.ok){
       const code=data?.error||data?.message;
-      if(Object.hasOwn(messages,code))throw new RequestError(code);
+      if(typeof code==='string' && Object.hasOwn(messages,code))throw new RequestError(code);
       if(response.status>=500 || [401,403,404,408].includes(response.status))throw Error();
       throw new RequestError(response.status===429?'BUSY':'INVALID_DATA');
     }
@@ -73,18 +76,19 @@ async function request(path,body,via,timeout){
   }finally{clearTimeout(timer)}
 }
 async function post(path,body) {
-  const recover=['snapshot','preferences'].includes(body.op);
+  const recover=['snapshot','preferences','journal','system','archives'].includes(body.op);
+  const started=Date.now();
   const first=route;
   const attempts=recover?[first,...[0,1,2].filter(v=>v!==first)]:[first];
   const failed=[];
   for(const [index,via] of attempts.entries()){
     try{
-      const data=await request(path,body,via,recover?[4600,6200,8500][index]:15000);
+      const data=await request(path,body,via,recover?[2600,3400,4500][index]:15000);
       route=via;
       return data;
     } catch(e) {
       if(e.code!=='NETWORK')throw e;
-      failed.push(e.diagnostic);
+      failed.push(e.diagnostic+' · '+(Date.now()-started)+' мс');
       if(index===attempts.length-1){
         if(route===first)route=first===1?0:1;
         e.diagnostic=failed.join(' · ');
@@ -171,8 +175,72 @@ export class FlightStore {
       }
       this.save(prefix+'migrated.'+this.scope,true);
     }
-    this.queue=read(this.prefix+'pending',{});
-    this.conflicts=read(this.prefix+'conflicts',[]);
+    this.entries=new Map();
+    this.memory=new Map();
+    this.base={};this.checkedAt=0;this.version='';this.uncertain=false;
+    if(this.slot){
+      // Move v1 edits one by one. Remove the old container only after all writes succeeded.
+      const legacy=read(this.prefix+'pending'), blocked=read(this.prefix+'conflicts',[]);
+      if(legacy){
+        let copied=true;
+        for(const [key,d] of Object.entries(legacy)){
+          if(!isPersonal(key)||!d||!Object.hasOwn(d,'value'))continue;
+          const id='old-'+key;
+          if(!this.put({id,key,...{base:d.base??null,value:d.value},blocked:blocked.includes(key)}))copied=false;
+        }
+        if(copied){remove(this.prefix+'pending');remove(this.prefix+'conflicts')}
+      }
+    }
+    this.reloadDrafts();
+  }
+  // An individual revision owns its storage key. Neither a stale tab nor an
+  // acknowledgement of a past revision can replace another edit's document.
+  put(draft){
+    const saved=this.slot&&this.save(this.prefix+'draft:'+draft.id,draft);
+    if(!saved)this.memory.set(draft.id,draft);
+    else this.memory.delete(draft.id);
+    this.entries.set(draft.id,draft);
+    return !!saved;
+  }
+  drop(id){
+    if(this.slot)remove(this.prefix+'draft:'+id);
+    this.entries.delete(id);this.memory.delete(id);
+  }
+  reloadDrafts(){
+    if(!this.session)return;
+    const prefix=this.prefix+'draft:';
+    if(this.slot)try{
+      const latest=new Map();
+      for(let i=0;i<localStorage.length;i++){
+        const name=localStorage.key(i);
+        if(!name?.startsWith(prefix))continue;
+        const d=read(name);
+        if(d && name===prefix+d.id && isPersonal(d.key) && Object.hasOwn(d,'value'))latest.set(d.id,d);
+      }
+      this.entries=new Map([...latest,...this.memory]);
+    }catch{this.onStorageError()}
+    this.rebuild();
+  }
+  rebuild(){
+    this.queue={};this.variants={};this.conflicts=[];
+    for(const d of this.entries.values()){
+      const list=this.variants[d.key]??=[];
+      list.push(d);
+      if(!this.queue[d.key]||d.id===this.latest?.[d.key])this.queue[d.key]={base:d.base,value:d.value};
+    }
+    for(const [key,list] of Object.entries(this.variants)){
+      if(list.some(x=>x.blocked||!same(x.value,list[0].value)))this.conflicts.push(key);
+    }
+  }
+  revise(key,value,base,old){
+    const id=crypto.randomUUID();
+    (this.latest??={})[key]=id;
+    const saved=this.put({id,key,base,value:structuredCopy(value)});
+    // A full disk must not destroy the last durable copy.
+    for(const prev of old)if(saved||this.memory.has(prev.id))this.drop(prev.id);
+    this.rebuild();
+    return saved;
+
   }
   save(k,v){
     if(!this.slot&&this.prefix&&k.startsWith(this.prefix))return false;
@@ -186,14 +254,15 @@ export class FlightStore {
   set(key,value){
     if(!isPersonal(key))return this.save('flight.ui.'+key,value);
     if(!this.session)return false;
-    const existing=this.queue[key];
-    this.queue[key]={base:existing?existing.base:this.base[key]??null, value:structuredCopy(value)};
-    this.save(this.prefix+'pending', this.queue);
+    if(this.slot&&!this.volatile&&read(this.slot)?.token!==this.session.token)return false;
+    const current=this.queue[key], candidates=this.variants[key]||[];
+    const old=this.conflicts.includes(key)?candidates.filter(d=>d.id===this.latest?.[key]&&!d.blocked):candidates;
+    this.revise(key,value,current?current.base:this.base[key]??null,old);
     this.onEdit?.();
     return true;
   }
-  async login(code,initData){
-    const args={code:normalizeCode(code)};
+  async login(code,initData,purpose){
+    const args={code:normalizeCode(code),...(code&&purpose?{purpose}:{})};
     const session=initData?await post('/functions/v1/telegram-access',{op:'login',...args,initData}):
       await post('/rest/v1/rpc/flight',{op:'login',args});
     if(!session?.token || !session.id || !session.group_id)throw new RequestError('LOGIN_REQUIRED');
@@ -218,14 +287,25 @@ export class FlightStore {
     const cache=read(this.prefix+'snapshot');
     if(!cache || cache.me?.id!==this.session.id || cache.me?.group_id!==this.session.group_id)return null;
     if(!Number.isFinite(cache.savedAt)||!cache.db||Date.now()-cache.savedAt>cacheTTL || Date.now()<cache.savedAt){remove(this.prefix+'snapshot');return null}
+    this.checkedAt=cache.savedAt;this.cachedVersion=cache.version;
     this.base=sanitize(cache.profile);
     // Always revalidate permissions. Rosters, contacts, logs and marks aren't cached.
     return {...cache, me:{...cache.me,role:'student',...(Object.prototype.hasOwnProperty.call(cache.me,'editor')?{editor:false}:{})}, marks:[], contacts:[],members:[],history:[]};
   }
   async snapshot(){
     const gen=this.generation;
-    const data=await this.call('snapshot',{version:this.version});
+    const data=await this.call('snapshot',{version:this.version,delta:true});
+    this.uncertain=false;
     if(gen!==this.generation)return null;
+    if(data.profile&&!data.db&&this.version&&data.version){
+      this.version=data.version;
+      this.base=sanitize(data.profile);
+      const cache=read(this.prefix+'snapshot');
+      if(cache&&cache.version.split(':').slice(0,2).join(':')===this.version.split(':').slice(0,2).join(':')){
+        this.checkedAt=Date.now();
+        this.save(this.prefix+'snapshot',{...cache,profile:this.base,version:this.version,savedAt:this.checkedAt});
+      }
+    }
     if(!data.db){
       // A matching server version validates the offline copy too. Avoid rewriting
       // the full term on every heartbeat or touching a different tab's snapshot.
@@ -249,41 +329,63 @@ export class FlightStore {
   }
   async flush(){
     if(this.saving)return this.saving;
+    this.reloadDrafts();
     const changes=Object.fromEntries(Object.entries(this.queue).filter(([k])=>!this.conflicts.includes(k)));
     if(!Object.keys(changes).length)return;
-    const start=this.session.token;
+    const sent=this.variants, start=this.session.token;
     this.saving=this.call('profile',{changes}).then(result=>{
       if(this.session?.token!==start)return;
+      if(!result?.data||!Array.isArray(result.conflicts))throw new RequestError('NETWORK');
+      const data=sanitize(result.data);
       this.generation++;
-      this.base=sanitize(result.data);
-      for(const [key,sent] of Object.entries(changes)){
-        if(result.conflicts.includes(key)){
-          if(!this.conflicts.includes(key))this.conflicts.push(key);
-        }else if(same(this.queue[key]?.value,sent.value))delete this.queue[key];
-        else if(this.queue[key])this.queue[key].base=sent.value;
+      this.base=data;
+      this.reloadDrafts();
+      for(const [key,change] of Object.entries(changes)){
+        const blocked=result.conflicts.includes(key)||!same(data[key],change.value);
+        const ids=new Set(sent[key].map(d=>d.id));
+        for(const d of this.variants[key]||[]){
+          if(ids.has(d.id)){
+            if(blocked)this.put({...d,blocked:true});
+            else this.drop(d.id);
+          }else if(!blocked&&d.id===this.latest?.[key]&&same(d.base,change.base)){
+            // The current tab continued typing during this request.
+            this.put({...d,base:change.value});
+          }
+        }
       }
-      this.save(this.prefix+'pending',this.queue);
-      this.save(this.prefix+'conflicts',this.conflicts);
+      this.reloadDrafts();
       const cache=read(this.prefix+'snapshot');
-      if(cache)this.save(this.prefix+'snapshot',{...cache,profile:this.base});
-    }).finally(()=>{this.saving=null});
+      const previous=this.version||this.cachedVersion;
+      if(this.version&&Number.isSafeInteger(result.profile_version)&&/^\d+:\d+:\d+$/.test(this.version)){
+        // Keep the *known* group and membership versions. A concurrent change
+        // in either must still force a fresh server snapshot.
+        this.version=this.version.replace(/:\d+$/,':'+result.profile_version);
+      }
+      if(cache&&cache.version===previous)this.save(this.prefix+'snapshot',{...cache,version:this.version||previous,profile:data});
+      return result;
+    }).catch(e=>{if(e.code==='NETWORK')this.uncertain=true;throw e})
+      .finally(()=>{this.saving=null});
     return this.saving;
   }
   resolve(key,keepMine){
     if(!this.conflicts.includes(key))return;
-    if(keepMine)this.queue[key].base=this.base[key]??null;
-    else delete this.queue[key];
-    this.conflicts=this.conflicts.filter(k=>k!==key);
-    this.save(this.prefix+'conflicts',this.conflicts);
-    this.save(this.prefix+'pending',this.queue);
-    this.version='';
+    const list=this.variants[key];
+    const value=typeof keepMine==='string'?list.find(d=>d.id===keepMine)?.value:this.queue[key].value;
+    if(keepMine&&value!==undefined)this.revise(key,value,this.base[key]??null,list);
+    else if(!keepMine)for(const d of list)this.drop(d.id);
+    this.reloadDrafts();this.version='';
   }
   endSession({keepDrafts=false}={}){
     this.generation++;
+    if(!keepDrafts&&this.session){
+      this.reloadDrafts();
+      for(const id of this.entries.keys())this.drop(id);
+    }
+    this.entries?.clear();this.memory?.clear();this.variants={};
     if(this.slot&&read(this.slot)?.token===this.session?.token)remove(this.slot);
     const keys=keepDrafts?['snapshot','notices']:['snapshot','pending','conflicts','notices'];
     if(this.prefix)for(const k of keys)remove(this.prefix+k);
-    this.session=null;this.base={};this.queue={};this.conflicts=[];
+    this.session=null;this.version='';this.base={};this.queue={};this.conflicts=[];
   }
   clear(){this.endSession()}
   expire(){this.endSession({keepDrafts:true})}

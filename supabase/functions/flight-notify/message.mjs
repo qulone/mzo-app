@@ -80,8 +80,10 @@ function cleanLength(text){
 // A timeout after sendMessage may mean Telegram accepted it. Do not retry blindly.
 export async function deliver(job, secret, request = fetch) {
   const probe = job.kind === 'probe';
-  if (!secret || !/^\d+:[\w-]{25,}$/.test(secret) || secret.split(':')[0] !== String(job.bot))
-    return {state:'unconfigured'};
+  const unavailable=reason=>probe?{state:'unconfigured',reason}:{state:'unconfigured'};
+  if(!secret)return unavailable('missing');
+  if(!/^\d+:[\w-]{25,}$/.test(secret))return unavailable('format');
+  if(secret.split(':')[0]!==String(job.bot))return unavailable('bot_id');
   try {
     const response = await request('https://api.telegram.org/bot'+secret+'/'+(probe?'getMe':'sendMessage'),{
       method:'POST', redirect:'error', signal:AbortSignal.timeout(8500),
@@ -89,10 +91,10 @@ export async function deliver(job, secret, request = fetch) {
     });
     const data = await response.json();
     if(response.ok && data.ok) {
-      if(probe) return {state:data.result?.id === job.bot ? 'ready':'unconfigured'};
+      if(probe) return data.result?.id===job.bot?{state:'ready'}:unavailable('identity');
       return {state:data.result?.message_id?'sent':'unknown'};
     }
-    if(data.error_code === 401 || data.error_code === 404) return {state:'unconfigured'};
+    if(data.error_code === 401 || data.error_code === 404) return unavailable('rejected');
     if(data.error_code === 403 || data.error_code === 400 && /chat not found/i.test(data.description))
       return {state:'blocked'};
     if(data.error_code === 429)

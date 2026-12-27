@@ -12,12 +12,19 @@ const response = (body: object, status = 200) => Response.json(body, { status, h
 async function rpc(op: string, args: object) {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!key) throw Error('NO_SERVICE');
-  const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/flight_telegram', {
-    method: 'POST', headers: {apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
-    body: JSON.stringify({ op, args })
-  });
-  const result = await r.json();
-  if (!r.ok) throw Error(result.message || 'UNAVAILABLE');
+  let r, result;
+  const signal=AbortSignal.timeout(5200);
+  try {
+    r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/flight_telegram', {
+      method:'POST', redirect:'error', signal,
+      headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+      body:JSON.stringify({op,args})
+    });
+    result = await r.json();
+  } catch {
+    throw Error(signal.aborted?'RPC_TIMEOUT':'RPC_UNAVAILABLE');
+  }
+  if(!r.ok||!result)throw Error(r.status>=500?'RPC_UNAVAILABLE':result?.message||'RPC_UNAVAILABLE');
   return result;
 }
 
@@ -29,17 +36,19 @@ Deno.serve(async req => {
   try {
     const raw = await req.text();
     if (raw.length > 32768) return response({error:'INVALID_DATA'}, 413);
-    const {op, initData, code, token} = JSON.parse(raw);
+    const {op, initData, code, token, purpose} = JSON.parse(raw);
     if (!['bind','login'].includes(op) || !initData) return response({error:'INVALID_DATA'}, 400);
     const {bot_id} = await rpc('config', {});
     if (!bot_id) return response({error:'TELEGRAM_DISABLED'}, 503);
-    const proof = await verify(initData, bot_id);
-    const result = await rpc(op, {...proof, ...(op === 'bind' ? {token} : {code})});
+    let proof;
+    try{proof=await verify(initData,bot_id)}
+    catch(e){return response({error:e instanceof Error&&e.message==='TELEGRAM_EXPIRED'?'TELEGRAM_EXPIRED':'TELEGRAM_INVALID'},403)}
+    const result = await rpc(op, {...proof, ...(op === 'bind' ? {token} : {code,purpose})});
     return response(result);
   } catch (e) {
     const reason = e instanceof Error ? e.message : '';
     const error = ['REPLAY','LOGIN_REQUIRED','INVALID_CODE','INVITE_REQUIRED','TELEGRAM_DISABLED','BIND_DENIED']
-      .includes(reason) ? reason : 'TELEGRAM_INVALID';
-    return response({error}, 403);
+      .includes(reason) ? reason : reason==='RPC_TIMEOUT'?'RPC_TIMEOUT':e instanceof SyntaxError?'INVALID_DATA':'RPC_UNAVAILABLE';
+    return response({error},error.startsWith('RPC_')?503:error==='INVALID_DATA'?400:403);
   }
 });

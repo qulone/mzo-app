@@ -102,3 +102,10 @@ test('Desktop probes carry no secrets and single sign-in goes to the first healt
     assert.match(posts[0],/\.functions\.supabase\.co\/telegram-access$/);
   }finally{globalThis.fetch=old}
 });
+
+test('readiness failures expose only an operational category',async()=>{
+  const job={kind:'probe',bot:42};
+  for(const [key,reason] of [['','missing'],['42:short','format'],['43:'+('x'.repeat(28)),'bot_id'],[secret,'rejected']]){
+    assert.deepEqual(await deliver(job,key,async()=>response({error_code:401},401)),{state:'unconfigured',reason});
+  }
+});

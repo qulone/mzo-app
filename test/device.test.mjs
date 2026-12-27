@@ -8,7 +8,7 @@ const map=new Map();
 globalThis.localStorage={
   getItem:key=>map.get(key)??null,
   setItem:(key,value)=>map.set(key,String(value)),
-  removeItem:key=>map.delete(key)
+  removeItem:key=>map.delete(key),key:i=>[...map.keys()][i],get length(){return map.size}
 };
 const user={id:'student',group_id:'group'};
 const sample={db:{schedule:[]},version:'g:m:p',me:{...user,role:'admin',editor:true},profile:{}};

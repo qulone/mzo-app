@@ -10,7 +10,8 @@ export async function verify(raw, botId, now = Date.now(), keyHex = publicKey) {
   if (fields.some(k => !/^\w+$/.test(k) || /[\r\n]/.test(data.get(k))) || new Set(fields).size !== fields.length) invalid();
   const time = Number(data.get('auth_date'));
   const age = Math.floor(now / 1000) - time;
-  if (!Number.isSafeInteger(time) || age < -30 || age > 300) invalid();
+  if (!Number.isSafeInteger(time) || !time || age < -30) invalid();
+  if (age > 300) throw Error('TELEGRAM_EXPIRED');
   const sig = data.get('signature') || '';
   if (!/^[\w-]{86}={0,2}$/.test(sig)) invalid();
   const signature = Uint8Array.from(atob(sig.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));

@@ -57,9 +57,16 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
     return '<button class="bot-link" data-act="bot-settings"><span class="bot-icon">'+ic('plane',21)+'</span>'+
       '<span><b>В чат Telegram</b><small>'+status+'</small></span>'+ic('right',17)+'</button>';
   }
+  let last=null,until=0,flight=null;
+  function preferences(force=false){
+    if(flight)return flight;
+    if(!force&&last&&Date.now()<until)return Promise.resolve(last);
+    flight=call('preferences').then(data=>{last=data;until=Date.now()+15000;return data}).finally(()=>{flight=null});
+    return flight;
+  }
   async function loadInbox(root) {
     try {
-      const options=await call('preferences');
+      const options=await preferences();
       if(!active(root))return;
       root.querySelector('.bot-slot').innerHTML=banner(options);
       const list=root.querySelector('.recent-list');
@@ -80,8 +87,9 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
   function paint(root,p) {
     const linked=getMe().linked;
     const hint=!linked?'Сначала привяжи Telegram в профиле. Открой приложение из меню бота.':
+      !p.ready&&p.enabled?'Подписка сохранена, отправка пока недоступна. Когда бот подключится, подписываться заново не придётся.':
       !p.ready?'Бот ещё не подключён к отправке. Можно сохранить подписку заранее. Сообщения начнут приходить после подключения.':
-      p.enabled?'Изменения приходят в личный чат, даже когда приложение закрыто.':
+      p.enabled?'Подписка активна. Проверь разрешение на сообщения кнопкой «Отправить мне тест».':
       'Открой чат с ботом и нажми «Старт», если ещё не запускал его.';
     const option=([key,title,desc])=>'<label class="bot-toggle"><span><b>'+title+'</b><small>'+desc+
       '</small></span><input type="checkbox" role="switch" name="'+key+'" aria-label="'+title+'"'+(p[key]?' checked':'')+'></label>';
@@ -117,7 +125,7 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
         if(!active(root))return;
         const updated=mode==='test'?await call('notify_test'):await call('subscribe',{enabled,version:p.version,...options});
         if(!active(root))return;
-        paint(root,updated);
+        last=updated;until=Date.now()+15000;paint(root,updated);
         root.closest('.body')?.scrollTo?.(0,0);
         toast(mode==='test'?'Тест в очереди. Проверь чат через минуту.':!enabled?'Подписка отключена':
           updated.ready?'Уведомления включены':'Подписка сохранена. Ждём подключения бота.','ok');
@@ -137,10 +145,11 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
     }
   }
   async function settings(){
+    const refresh=!!get('#botOptions');
     openSheet('В чат Telegram','<section id="botOptions"><div class="bot-loading" role="status">Получаем настройки…</div></section>');
     const root=get('#botOptions');
     try{
-      const data=await call('preferences');
+      const data=await preferences(refresh);
       if(active(root))paint(root,data);
     }catch(e){
       if(['STALE','LOGIN_REQUIRED'].includes(e.code))report(e);

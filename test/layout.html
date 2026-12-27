@@ -57,6 +57,15 @@ function fixture(width,stop){
   window.fetch=async(_,opt)=>{
     const {op,args}=JSON.parse(opt.body);
     if(op==='subscribe')sub={...sub,...args,version:sub.version+1};
+    if(op==='profile'){
+      const conflicts=[];
+      for(const [key,{base,value}] of Object.entries(args.changes)){
+        if(JSON.stringify(snapshot.profile[key]??null)!==JSON.stringify(base)&&JSON.stringify(snapshot.profile[key])!==JSON.stringify(value))conflicts.push(key);
+        else snapshot.profile[key]=value;
+      }
+      snapshot.version=String(+snapshot.version+1);
+      return Response.json({data:snapshot.profile,conflicts});
+    }
     const result=op==='snapshot'?snapshot:op==='journal'?{marks:[],events:[]}:sub;
     return Response.json(result);
   };

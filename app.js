@@ -1,8 +1,8 @@
-import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2626.2';
-import { createNotifications, notificationRoute } from './notifications.js?v=2626.2';
+import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2627.1';
+import { createNotifications, notificationRoute } from './notifications.js?v=2627.1';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2626.2';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2626.2';
+import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.1';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2627.1';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -271,7 +271,7 @@ function syncBanner(){
     const message=LS.volatile&&storageOK&&!review&&online&&!pending?'Временный вход. После закрытия понадобится новый код.':
       !storageOK?'Память недоступна. Дождись синхронизации. Вход может не сохраниться.':
       review?'На другом устройстве есть изменения. Выбери версию.':
-      !online?'Офлайн. '+(pending?'Изменения ждут отправки.':'Показана последняя копия.'):'Сохраняем изменения…';
+      !online?'Копия · '+(LS.checkedAt?schoolStamp(new Date(LS.checkedAt).toISOString())+' МСК':'без сети')+(pending?' · Есть черновики':''):'Сохраняем изменения…';
     b.innerHTML='<span>'+esc(message)+'</span>'+(review?'<button data-act="review">Сверить</button>':
       !online?'<button data-act="retry">Повторить</button>':'');
   }else b.classList.add('hide');
@@ -281,10 +281,16 @@ function syncBanner(){
 function compareChanges(){
   const k=LS.conflicts[0];
   if(!k){closeSheet();return}
-  const show=v=>Array.isArray(v)?v.map(x=>x.name||db.homework.find(h=>h.id===x)?.text||subjectName(x)||x).join(' · '):v;
-  const card=(title,value,act)=>'<div class="card"><div class="ct">'+title+'</div><p class="pre">'+
-    esc(show(value)||'Пусто')+'</p><button class="btn" data-act="'+act+'">Оставить эту версию</button></div>';
-  openSheet('Сверить изменения',card('На этом устройстве',LS.queue[k]?.value,'keep-local')+card('В облаке',LS.base[k],'keep-remote'));
+  const task=db.homework.find(h=>'stage_'+h.id===k), subject=db.subjects.find(x=>k.endsWith('_'+x.id));
+  const title=task?subjectName(task.subject)+' · '+task.text:subject?subject.name+' · '+({notes:'Заметка',points:'Баллы',debt:'Работа'}[k.split('_')[0]]||'Прогресс'):
+    ({done:'Выполненные задания',order:'Мой порядок',english_group:'Подгруппа',auto_done:'Сессия',pins_hw:'Закреплённые задания',pins_subj:'Закреплённые предметы',views:'Сохранённые виды',dismissed:'Прочитано'}[k]||'Личная запись');
+  const show=v=>Array.isArray(v)?v.map(x=>x.name||db.homework.find(h=>h.id===x)?.text||subjectName(x)||x).join(' · '):
+    task?stages[v]||'В работе':k.startsWith('debt_')?parseDebt(v)?.text||v:v;
+  const card=(label,value,id)=>'<div class="card"><div class="ct">'+label+'</div><p class="pre">'+
+    esc(show(value)||'Пусто')+'</p><button class="btn" data-act="'+(id?'keep-local':'keep-remote')+'" data-key="'+esc(k)+'" data-id="'+esc(id)+'">Оставить эту версию</button></div>';
+  const list=LS.variants[k];
+  openSheet('Сверить изменения','<h3>'+esc(title)+'</h3>'+list.map((d,i)=>card('Черновик '+(i+1),d.value,d.id)).join('')+
+    (list.some(d=>d.blocked)?card('В облаке',LS.base[k],''):''));
 }
 function showError(e){
   if(e.code==='LOGIN_REQUIRED'||e.code==='STALE'){
@@ -335,7 +341,7 @@ function applySnapshot(data){
   if(canManage()&&state.tab==='schedule'&&loadedDay===state.date)loadJournal(state.date);
   syncBanner();
 }
-let syncing=null,syncAgain=false,saveTimer,connectionAttempt=0,reconnectTimer;
+let syncing=null,syncAgain=false,saveTimer,connectionAttempt=0,reconnectTimer,failures=0,nextRetry=0;
 function resetConnection(){
   connectionAttempt++;
   clearTimeout(reconnectTimer);
@@ -352,7 +358,7 @@ function connectionProblem(e){
   $('#copyConnection').textContent='Скопировать диагностику';
   // Fixed categories only. No raw exception, client URL, launch data or account id.
   const info=$('#connectionInfo');
-  const summary='PL 2626.2 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
+  const summary='PL 2627.1 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
   info.textContent=summary;
   checkSite().then(status=>{
     if(connectionAttempt!==n)return;
@@ -363,13 +369,14 @@ function connectionProblem(e){
   });
   if(saved){
     clearTimeout(reconnectTimer);
-    reconnectTimer=setTimeout(()=>{if(!document.hidden&&!me&&!syncing&&LS.session)synchronize(true)},20000);
+    reconnectTimer=setTimeout(()=>{if(!document.hidden&&!me&&!syncing&&LS.session)synchronize(true)},Math.max(1000,nextRetry-Date.now()));
   }
 }
 function synchronize(force=false){
   if(!LS.session)return;
+  if(syncing){if(force||Object.keys(LS.queue).length)syncAgain=true;return syncing}
+  if(!force&&!online&&Date.now()<nextRetry)return;
   if(force)LS.version='';
-  if(syncing){syncAgain=true;return syncing}
   syncing=(async()=>{
     try{
       if(!me){
@@ -377,22 +384,33 @@ function synchronize(force=false){
         $('#gateMessage').textContent='Загружаем группу…';
       }
       // Establish a working read route before uploading pending changes.
-      if(!online&&Object.keys(LS.queue).length){
+      LS.reloadDrafts();
+      if((!online||LS.uncertain)&&Object.keys(LS.queue).length){
         const initial=await LS.snapshot();
-        if(initial?.db)applySnapshot(initial);
+        if(initial?.db){online=true;applySnapshot(initial)}
       }
-      await LS.flush();
+      const saved=await LS.flush();
       const data=await LS.snapshot();
       if(!data){syncAgain=true;return}
       online=true;
       if(data.time)serverOffset=Date.parse(data.time)-Date.now();
       if(data.db)applySnapshot(data);
-      else {syncBanner();if(me)updateChrome()}
+      else {
+        if(me&&(data.profile||saved)){
+          applyPersonal();
+          if(!document.activeElement?.matches('input,textarea,select'))refresh();else pendingSync=true;
+        }
+        syncBanner();if(me)updateChrome()
+      }
+      failures=nextRetry=0;
       resetConnection();
       followNotification();
     }catch(e){
       if(e.code==='LOGIN_REQUIRED'||e.code==='STALE')return showError(e);
-      online=false;
+      if(e.code==='NETWORK'){
+        online=false;
+        nextRetry=Date.now()+Math.min(90000,3000*2**Math.min(5,failures++))*(.8+Math.random()*.4);
+      }
       if(!me){
         $('#loginForm').hidden=true;$('#retry').hidden=false;
         if(e.code==='NETWORK')connectionProblem(e);
@@ -402,7 +420,7 @@ function synchronize(force=false){
         if(e.code!=='NETWORK')showError(e);
       }
     }
-  })().finally(()=>{$('#retry').disabled=$('#switchLogin').disabled=false;syncing=null;if(syncAgain){syncAgain=false;synchronize(true)}});
+  })().finally(()=>{$('#retry').disabled=$('#switchLogin').disabled=false;syncing=null;if(syncAgain){syncAgain=false;synchronize()}});
   return syncing;
 }
 LS.onEdit=()=>{
@@ -446,7 +464,7 @@ function profileControls(){
     row('logout','Выйти здесь')+'</div>';
   const rescue='<div class="settings"><p>При входе с резервным кодом закроются все старые сеансы.</p>'+
     row('recovery','Создать резервный код')+row('logout_all','Завершить все сеансы')+'</div>';
-  return fold('access','key','Вход',account,me.linked?'Telegram привязан':'По коду')+
+  return fold('access','key','Устройства и вход',account,me.linked?'Telegram привязан':'По коду')+
     fold('rescue','shield','Восстановление',rescue);
 }
 async function signOut(op){
@@ -2044,7 +2062,7 @@ document.addEventListener('click',function(e){
     case 'retry':synchronize(true);break;
     case 'review':compareChanges();break;
     case 'keep-local':case 'keep-remote':
-      LS.resolve(LS.conflicts[0],a==='keep-local');applyPersonal();refresh();compareChanges();synchronize(true);break;
+      LS.resolve(el.dataset.key,a==='keep-local'?el.dataset.id:false);applyPersonal();refresh();compareChanges();synchronize(true);break;
     case 'legacy':
       askConfirm('Это твой личный браузер?','Перенесутся отметки выполнения, избранное и заметки старой версии. Убедись, что ими пользовался только ты. Доступ и посещаемость не переносятся.','Перенести',()=>{
         for(const [key,value] of Object.entries(legacyProfile()))if(LS.get(key,null)===null)LS.set(key,value);
@@ -2403,7 +2421,20 @@ function init(){
   document.body.classList.toggle('compact',state.density==='compact');
   bindCalendar();bindMotion($('#sheet'),closeSheet);paintIcons();
   const enter=$('#enter'), alternate=$('#codeOnly'), input=$('#entryCode');
-  const invitation=$('#inviteMode'),label=$('#entryLabel');
+  const invitation=$('#inviteMode'),label=$('#entryLabel'),kind=$('#entryKind');
+  function codeHint(){
+    const type=kind.value;
+    const hint={device:'На подключённом телефоне открой «Профиль → Устройства и вход → Подключить устройство». Код действует 5 минут.',
+      invite:'Возьми личный код у старосты. Приглашение действует 72 часа.',
+      recovery:'Резервный код завершит все предыдущие сеансы и отменит старые коды.'};
+    $('#gateIntro').textContent=hint[type];
+    input.placeholder=label.textContent={device:'Код устройства',invite:'Код приглашения',recovery:'Резервный код'}[type];
+    message.textContent='';input.value='';
+    enter.textContent=type==='recovery'?'Завершить сеансы и войти':'Войти';
+  }
+  kind.onchange=codeHint;
+  kind.hidden=$('#kindLabel').hidden=launch.mini;
+  if(!launch.mini)codeHint();
   function codeField(shown){
     if(!shown)input.value='';
     input.hidden=label.hidden=!shown;
@@ -2455,11 +2486,13 @@ function init(){
     if(!input.hidden&&!/^[a-f0-9]{32}$/.test(normalizeCode(code))){
       message.textContent='Вставь код целиком. В нём 32 знака без пробелов и дефисов.';return;
     }
-    enter.disabled=true;invitation.disabled=true;alternate.disabled=true;input.disabled=true;
+    if(!launch.mini&&kind.value==='recovery'&&!confirm('Завершить все предыдущие сеансы и войти по резервному коду?'))return;
+    enter.disabled=kind.disabled=true;invitation.disabled=true;alternate.disabled=true;input.disabled=true;
     resetConnection();message.textContent='Проверяем доступ…';
     try{
       if(desktop)await preferDesktopRoute();
-      await LS.login(code,proof||null);
+      message.textContent=proof?'Подтверждаем Telegram…':'Проверяем код…';
+      await LS.login(code,proof||null,!launch.mini?kind.value:proof&&code?'invite':'device');
       input.value='';form.hidden=true;alternate.hidden=invitation.hidden=true;message.textContent='Загружаем группу…';
       await synchronize(true);
     }catch(e){
@@ -2467,7 +2500,12 @@ function init(){
       message.textContent=(e.code==='REPLAY'||e.code==='TELEGRAM_INVALID')?
         'Закрой окно и запусти приложение заново из меню бота. Можно также взять новый код устройства в профиле на телефоне.':e.message;
       if(e.code==='NETWORK')connectionProblem(e);
-    }finally{enter.disabled=false;alternate.disabled=false;invitation.disabled=false;input.disabled=false}
+      if(['NETWORK','RPC_TIMEOUT','RPC_UNAVAILABLE'].includes(e.code)){
+        input.value='';
+        if(proof){useCode()}
+        message.textContent='Ответ на вход не получен. Заново открой бота или создай новый код на телефоне. Повторно запрос не отправляли.';
+      }
+    }finally{enter.disabled=kind.disabled=false;alternate.disabled=false;invitation.disabled=false;input.disabled=false}
   }
   form.onsubmit=e=>{e.preventDefault();login(input.hidden?'':input.value)};
   function restoreOrEnter(){
@@ -2510,18 +2548,26 @@ function init(){
     else if(LS.session&&Object.keys(LS.queue).length)synchronize();
   });
   window.addEventListener('storage',e=>{
+    if(LS.session&&e.key?.startsWith(LS.prefix+'draft:')){
+      LS.reloadDrafts();
+      if(me){
+        applyPersonal();syncBanner();
+        if(document.activeElement?.matches('input,textarea,select'))pendingSync=true;
+        else refresh();
+      }
+    }
     if(LS.slot&&!LS.volatile&&LS.session&&(e.key===LS.slot||e.key===null)&&read(LS.slot)?.token!==LS.session.token){
       skipAutomaticLogin();document.body.classList.add('locked');location.reload();
     }
   });
-  window.addEventListener('online',()=>synchronize(true));
+  window.addEventListener('online',()=>{nextRetry=0;synchronize()});
   window.addEventListener('offline',()=>{online=false;syncBanner();if(me)updateChrome()});
   setInterval(()=>{if(!document.hidden&&LS.session)synchronize()},refreshInterval);
   setInterval(tick,30000);
 }
 try{init()}catch(err){
   $('#gateMessage').textContent='Ошибка запуска. Обнови страницу или открой приложение в другом браузере.';
-  console.error(err);
+  console.error('Не удалось запустить приложение');
 }
 
 

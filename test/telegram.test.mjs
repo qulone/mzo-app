@@ -20,3 +20,19 @@ test('Telegram signs the sorted fields and the configured bot ID', async () => {
   await assert.rejects(check(String(data).replace('42','43')));
   await assert.rejects(verify(String(data),123,1700000000000));
 });
+
+test('RPC network and service faults are not reported as invalid Telegram signatures',async()=>{
+  let handler;
+  globalThis.Deno={env:{get:()=> 'fixture'},serve:fn=>{handler=fn}};
+  await import('../supabase/functions/telegram-access/index.ts');
+  for(const kind of ['network','http','format']){
+    globalThis.fetch=async()=>{
+      if(kind==='network')throw Error('private');
+      if(kind==='format')return new Response('private');
+      return Response.json({message:'private'},{status:502});
+    };
+    const r=await handler(new Request('https://example.test',{method:'POST',body:JSON.stringify({op:'login',initData:'fixture'})}));
+    assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'RPC_UNAVAILABLE'});
+  }
+  delete globalThis.Deno;
+});

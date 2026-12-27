@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2626.2">
+<link rel="stylesheet" href="./interface.css?v=2627.1">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -20,6 +20,12 @@
     <h1 id="gateTitle">Вход в группу</h1>
     <p class="muted" id="gateIntro">Возьми код в профиле → «Подключить устройство». Первый вход — по приглашению старосты.</p>
     <form id="loginForm">
+      <label for="entryKind" id="kindLabel">Способ входа</label>
+      <select class="inp" id="entryKind">
+        <option value="device">Подключить устройство</option>
+        <option value="invite">Первый вход по приглашению</option>
+        <option value="recovery">Восстановить доступ</option>
+      </select>
       <label for="entryCode" id="entryLabel">Код доступа</label>
       <input id="entryCode" class="inp" autocomplete="one-time-code" spellcheck="false" autocapitalize="off" placeholder="Одноразовый код" aria-label="Код доступа" maxlength="64">
       <button class="btn" type="submit" id="enter">Войти</button>
@@ -27,12 +33,12 @@
     <button type="button" class="btn ghost" id="inviteMode" hidden>У меня есть приглашение</button>
     <button type="button" class="btn ghost" id="codeOnly" hidden>Войти по коду устройства</button>
     <p class="muted" id="gateMessage" role="status" aria-live="polite"></p>
-    <button class="btn ghost" id="retry" hidden>Повторить подключение</button>
+    <button class="btn ghost" id="retry" hidden>Повторить загрузку</button>
     <div id="networkHelp" hidden>
       <a class="btn ghost" href="https://qulone.github.io/mzo-app/" id="openSite" rel="noopener noreferrer" target="_blank">Открыть в браузере</a>
       <button class="btn ghost" id="switchLogin" hidden>Другой способ входа</button>
-      <p class="muted" id="connectionInfo"></p>
-      <button class="btn ghost" id="copyConnection">Скопировать диагностику</button>
+      <details class="diagnostics"><summary>Диагностика</summary><p class="muted" id="connectionInfo"></p>
+      <button class="btn ghost" id="copyConnection">Скопировать диагностику</button></details>
     </div>
     <details class="entry-help"><summary>Как войти с компьютера?</summary>
       <p>В Telegram закрой окно и запусти приложение через меню бота. Если аккаунт привязан, код не нужен.</p>
@@ -285,6 +291,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2626.2"></script>
+<script type="module" src="./app.js?v=2627.1"></script>
 </body>
 </html>

@@ -74,7 +74,7 @@ test('expired session discards the snapshot, retaining only account-bound unsent
   s.expire();
   assert.equal(create().session,null);
   assert.ok(!storage.has(prefix+'snapshot'));
-  assert.ok(storage.has(prefix+'pending'));
+  assert.ok([...storage.keys()].some(k=>k.startsWith(prefix+'draft:')));
   storage.set(s.slot,JSON.stringify({...session,token:'renewed'}));
   assert.equal(create().get('notes_x'),'from train');
 });
@@ -91,4 +91,42 @@ test('offline progress is account-scoped and the review queue and editor role st
   assert.equal(next.get('debt_z'),'private');assert.equal(next.get('english_group'),'A');
   storage.set('flight.v1.test.device',JSON.stringify({...session,id:'someone-else'}));
   const other=create();assert.equal(other.get('stage_z'),undefined);assert.equal(other.get('debt_z'),undefined);
+});
+
+test('two offline tabs keep independent edits, including edits made before storage events',async()=>{
+  const a=create(),b=create();
+  a.set('notes_x','from train');b.set('stage_1','ready');
+  const reload=create();
+  assert.equal(reload.get('notes_x'),'from train');assert.equal(reload.get('stage_1'),'ready');
+  a.reloadDrafts();assert.equal(a.get('stage_1'),'ready');
+  serve(()=>({data:{notes_x:'from train',stage_1:'ready'},conflicts:[]}));
+  await b.flush();assert.deepEqual(create().queue,{});
+});
+test('two offline versions of a field require an explicit choice after restart',async()=>{
+  const a=create(),b=create();a.set('notes_x','Alice');b.set('notes_x','Bob');
+  const next=create();await next.flush();
+  assert.deepEqual(next.conflicts,['notes_x']);
+  assert.deepEqual(next.variants.notes_x.map(d=>d.value).sort(),['Alice','Bob']);
+  next.resolve('notes_x',next.variants.notes_x.find(d=>d.value==='Alice').id);
+  assert.equal(create().get('notes_x'),'Alice');assert.deepEqual(create().conflicts,[]);
+});
+test('a late acknowledgement cannot delete a new equal-valued edit in a different tab',async()=>{
+  const a=create();a.set('notes_x','draft');
+  serve(()=>({data:{notes_x:'draft'},conflicts:[]}));
+  const request=a.flush(),b=create();
+  b.set('notes_x','changed');b.set('notes_x','draft');await request;
+  assert.equal(create().get('notes_x'),'draft');
+});
+test('migrates pending edits and conflicts, failed storage keeps a recoverable draft',()=>{
+  const p='flight.v1.g.student.';
+  storage.set(p+'pending',JSON.stringify({notes_x:{base:null,value:'old'}}));
+  storage.set(p+'conflicts','["notes_x"]');
+  const a=create();assert.deepEqual(a.conflicts,['notes_x']);assert.equal(create().get('notes_x'),'old');
+  let error=false;const original=localStorage.setItem;
+  try{
+    localStorage.setItem=()=>{throw Error('quota')};
+    const b=new FlightStore('test',()=>error=true);b.set('notes_y','memory');b.reloadDrafts();
+    assert.equal(b.get('notes_y'),'memory');assert.equal(error,true);
+  }finally{localStorage.setItem=original}
+  assert.equal(create().get('notes_x'),'old');
 });
