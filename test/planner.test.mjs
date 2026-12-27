@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campusDay,deadlineInfo,orderedIds,termOf,coursePassed,recordSource,searchEntry,highlightMatch} from '../planner.js';
+import {campusDay,deadlineInfo,orderedIds,termOf,coursePassed,recordSource,searchEntry,highlightMatch,searchPage} from '../planner.js';
 import {readFileSync} from 'node:fs';
 
 const date='2026-12-31',pair={date,time_start:'09:00',time_end:'10:30'},later={...pair,time_start:'12:00',time_end:'13:30'},next={...pair,date:'2027-01-02'};
@@ -44,4 +44,18 @@ test('search matches aliases, room and spelling without echoing titles or teache
 test('static DOM identifiers are unique',()=>{
   const ids=[...readFileSync(new URL('../index.html',import.meta.url),'utf8').matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
+});
+
+test('a whole semester never buries matching tasks or files, and filters keep paging',()=>{
+  const results=Array.from({length:85},(_,i)=>({k:'Пары',i}));
+  const task={k:'Задания'},file={k:'Материалы'};
+  results.push(task,file);
+  const all=searchPage(results);
+  assert.deepEqual(all.visible,[...results.slice(0,3),task,file]);
+  assert.equal(all.counts[0][1],85);
+  assert.equal(searchPage(results,'Пары').more,45);
+  assert.equal(searchPage(results,'Пары',80).more,5);
+  assert.deepEqual(searchPage(results,'Задания').visible,[task]);
+  assert.deepEqual(searchPage([file],'Задания').visible,[file]);
+  assert.equal(searchPage([]).more,0);
 });

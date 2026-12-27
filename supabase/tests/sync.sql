@@ -17,6 +17,9 @@ begin
   exception when others then if sqlerrm<>'INVALID_CODE' then raise;end if;end;
   a:=public.flight('snapshot',student);
   part:=jsonb_build_object('version',a->>'version','delta',true,'study',a->'study');
+  c:=public.flight('snapshot',student,part||'{"version":"refresh"}');
+  if c->>'db' is not null or c#>>'{me,role}' is distinct from 'student' or c->'profile' is null
+    then raise exception 'cache restart must verify private data and reuse current study revision';end if;
   b:=public.flight('profile',student,'{"changes":{"notes_x":{"value":"train","base":null}}}');
   c:=public.flight('snapshot',student,part);
   if c?'db' or c#>>'{profile,notes_x}' is distinct from 'train'

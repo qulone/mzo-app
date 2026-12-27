@@ -23,5 +23,6 @@ for file in supabase/tests/*.sql; do
   psql_test < "$file"
 done
 echo 'Rollback handlers and verify access'
+psql_test < supabase/test-setup/revert-first-class.sql
 psql_test < supabase/test-setup/revert-sync.sql
 psql_test < supabase/tests/access.sql

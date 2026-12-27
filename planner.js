@@ -56,3 +56,18 @@ export function highlightMatch(text,query,esc){
   const match=String(text).match(new RegExp(pattern,'iu'));
   return !match?esc(text):esc(text.slice(0,match.index))+'<mark>'+esc(match[0])+'</mark>'+esc(text.slice(match.index+match[0].length));
 }
+
+// Let every section surface in the overview, even after a semester import.
+export function searchPage(results,filter='',limit=40){
+  const sections=new Map();
+  for(const item of results){
+    if(!sections.has(item.k))sections.set(item.k,[]);
+    sections.get(item.k).push(item);
+  }
+  const scope=sections.has(filter)?filter:'';
+  const mixed=!scope&&sections.size>1;
+  const rows=scope?sections.get(scope):results;
+  const visible=mixed?[...sections.values()].flatMap(list=>list.slice(0,3)):rows.slice(0,limit);
+  return {scope,mixed,visible,more:mixed?0:rows.length-visible.length,
+    counts:Array.from(sections,([label,items])=>[label,items.length])};
+}

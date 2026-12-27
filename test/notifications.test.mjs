@@ -109,3 +109,31 @@ test('readiness failures expose only an operational category',async()=>{
     assert.deepEqual(await deliver(job,key,async()=>response({error_code:401},401)),{state:'unconfigured',reason});
   }
 });
+
+test('first class uses the Moscow day and links to the correct class, or the day for parallel slots',()=>{
+  const reminder={kind:'reminder',chat:4,silent:true,payload:{...row,id:'sc_1',status:'late',subgroup:'Группа А'}};
+  const m=message(reminder);
+  assert.equal(m.disable_notification,true);
+  assert.match(m.text,/15\.01 · 09:00 мск/);
+  assert.match(m.text,/Алгебра · Группа А/);
+  assert.match(m.text,/А-101/);
+  assert.match(m.text,/задерживается/);
+  assert.match(link(m),/open=pair-sc_1$/);
+  for(const payload of [{...reminder.payload,parallel:true},{...reminder.payload,id:'../host'}]){
+    const fallback=message({...reminder,payload});
+    assert.match(link(fallback),/open=day-2027-01-15$/);
+    if(payload.parallel)assert.doesNotMatch(fallback.text,/А-101|Группа А/);
+  }
+});
+
+test('admin shows only known state, no server details in bot setup',async()=>{
+  const {botHealthView}=await import('../notifications.js');
+  const view=p=>botHealthView(p,{esc:x=>x,time:()=>'',ic:()=>'',project:'a'.repeat(20)});
+  const setup=view({probe:{reason:'missing'}});
+  assert.match(setup,/TELEGRAM_BOT_TOKEN/);
+  assert.match(setup,/functions\/secrets/);
+  assert.doesNotMatch(view({probe:{reason:'private-error'}}),/private-error|BotFather/);
+  const ready=view({ready:true,probe:{reason:'missing'}});
+  assert.match(ready,/Бот подключён/);
+  assert.doesNotMatch(ready,/TELEGRAM_BOT_TOKEN|BotFather/);
+});

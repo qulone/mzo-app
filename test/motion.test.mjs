@@ -46,3 +46,21 @@ test('the admin selection slides in a row and settles in place across rows',()=>
   moveTab(button,{top:87,left:145,width:80});
   assert.equal(frame.transform,'scale(.89)');
 });
+
+test('rapid day switches continue from the moving highlight and sheets respect reduced motion',async()=>{
+  const {calendarMotion,panelMotion}=await import('../motion.js');
+  let reduced=false,frames=[],cancelled=0;
+  const surface={animate(list){frames.push(list[0].transform);return {cancel(){cancelled++}}}};
+  const day={getBoundingClientRect:()=>({left:144}),querySelector:()=>surface};
+  globalThis.window={matchMedia:()=>({matches:reduced})};
+  globalThis.document={querySelector:s=>s.startsWith('#weekGrid ')?day:null};
+  calendarMotion(1,true,'2027-01-15',104);
+  calendarMotion(1,true,'2027-01-16',133);
+  assert.deepEqual(frames,['translateX(-40px)','translateX(-11px)']);
+  assert.equal(cancelled,1);
+  panelMotion(surface,-1);
+  assert.equal(frames[2],'translate3d(-14px,0,0)');
+  reduced=true;
+  panelMotion(surface,1);calendarMotion(1,true,'2027-01-17',124);
+  assert.equal(frames.length,3);
+});

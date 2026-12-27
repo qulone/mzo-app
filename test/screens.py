@@ -63,6 +63,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
             tab.wait_for_function("""() => document.activeElement === document.querySelector('#globalSearch')
                 && document.activeElement.value === 'алгебра'""", timeout=2500)
             print("Browser Back restores query and keyboard focus", flush=True)
+            tab.click('#searchFilters [data-filter="Задания"]')
+            tab.focus('#globalSearch')
+            tab.keyboard.press('ArrowDown')
+            tab.wait_for_selector('#searchResults .result:focus')
+            tab.keyboard.press('Enter')
+            tab.wait_for_selector('#sheet.on .back')
+            tab.click('#sheet.on .back')
+            tab.wait_for_selector('#searchPane.on [data-filter="Задания"][aria-pressed=true]')
+            assert tab.input_value('#globalSearch') == 'алгебра'
+            tab.click('#clearSearch')
+            tab.wait_for_selector('#searchResults .suggestion')
+            assert tab.input_value('#globalSearch') == ''
         tab.click("[data-act=search-close]")
         tab.click("#profileBtn")
         tab.wait_for_timeout(160)
@@ -71,6 +83,46 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         tab.wait_for_timeout(160)
         capture(tab, label + "/05-admin")
         tab.close()
+
+    tab = sample(url)
+    tab.click('#inboxBtn')
+    tab.click('#news [data-act=bot-settings]')
+    tab.check('#botOptions [name=reminder][value="60"]')
+    tab.click('#botOptions [type=submit]')
+    tab.wait_for_selector('#botOptions [name=test]')
+    tab.wait_for_selector('#toasts > *', state='detached')
+    capture(tab, "after/06-reminders")
+    tab.click('#botOptions [name=test]')
+    tab.wait_for_selector('#botOptions [name=test]:disabled')
+    tab.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    tab.wait_for_selector('.bot-receipt:has-text("Telegram принял")')
+    assert tab.evaluate('window.testCount') == 1
+    assert tab.is_checked('#botOptions [name=reminder][value="60"]')
+    print("Opt-in reminder and single synthetic receipt", flush=True)
+    tab.close()
+
+    tab = sample(url)
+    tab.evaluate("""() => {
+        window.liveFetch=window.fetch;
+        window.fetch=async()=>new Response('{"interrupted":');
+        window.dispatchEvent(new Event('offline'));
+    }""")
+    tab.wait_for_selector('#banner [data-act=diagnose]')
+    assert 'офлайн' in tab.inner_text('#barSub')
+    assert tab.is_visible('#brief .destination')
+    tab.click('#banner [data-act=diagnose]')
+    assert 'BODY' in tab.inner_text('#sheetBody') and 'local-only' not in tab.inner_text('#sheetBody')
+    tab.keyboard.press("Escape")
+    tab.evaluate("""() => {
+        window.fetch=window.liveFetch;
+        const now=Date.now();
+        Date.now=()=>now+5000;
+    }""")
+    tab.wait_for_selector("body:not(.offline)", timeout=7000)
+    assert 'офлайн' not in tab.inner_text('#barSub')
+    assert tab.is_visible('.topbar [data-act=admin-open]')
+    print("Broken body preserves local data and reconnects without a manual retry", flush=True)
+    tab.close()
 
     tab = sample(url, "no-preference")
     tab.wait_for_timeout(450)

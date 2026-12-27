@@ -37,26 +37,28 @@ export class RequestError extends Error {
 // approval is ambiguous, so switch routes for the next action without replay.
 const backup = 'https://mvtccnknrdvoqykoojbd.functions.supabase.co';
 const paths=['RPC','EDGE','WEB'];
-let route=0;
+let route=0,desktopReads=false;
 function target(path,via){
   const access=path==='/functions/v1/telegram-access';
   const base=via===1?backup:endpoint+'/functions/v1';
   if(access)return base+'/telegram-access';
   return via?base+'/flight-connect/'+path.split('/').pop():endpoint+path;
 }
-async function request(path,body,via,timeout){
+async function request(path,body,via,timeout,paged=false){
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), timeout);
   const simple=via!==0||path.startsWith('/functions/');
+  const url=target(paged?'/snapshot':path,via);
   let reason='NET';
-  try {
-    const response=await fetch(target(path,via), {
+  async function receive(part=0){
+    reason='NET';
+    const response=await fetch(url, {
       method:'POST', redirect:'error', credentials:'omit', referrerPolicy:'no-referrer',
       signal:controller.signal, headers:simple?{'Content-Type':'text/plain;charset=UTF-8'}:
         {apikey:publishableKey,'Content-Type':'application/json'},
-      body:JSON.stringify(body)
+      body:JSON.stringify(paged?{...body,part}:body)
     });
-    reason='HTTP'+Number(response.status);
+    reason='HTTP'+Number(response.status)+(response.ok?' BODY':'');
     const data=await response.json();
     if(!response.ok){
       const code=data?.error||data?.message;
@@ -64,16 +66,41 @@ async function request(path,body,via,timeout){
       if(response.status>=500 || [401,403,404,408].includes(response.status))throw Error();
       throw new RequestError(response.status===429?'BUSY':'INVALID_DATA');
     }
-    if(body.op==='snapshot'&&(!data?.version||(!data.db&&!body.args.version))){
+    return data;
+  }
+  try{
+    let data=await receive();
+    if(paged&&data?.chunk){
+      // Discard the whole read if a subsequent part has a different revision.
+      // Keep at most two requests in flight. No partial data enters storage.
+      const {count,tag}=data.chunk;
+      reason='PART';
+      if(!Number.isInteger(count)||count<1||count>64||typeof tag!=='string')throw Error();
+      const parts=[];
+      const unpack=(chunk,i)=>{
+        reason='PART';
+        if(chunk?.index!==i||chunk.tag!==tag||chunk.count!==count||typeof chunk.data!=='string'||chunk.data.length>11000)throw Error();
+        parts[i]=Uint8Array.from(atob(chunk.data),ch=>ch.charCodeAt(0));
+      };
+      unpack(data.chunk,0);
+      for(let i=1;i<count;i+=2){
+        await Promise.all([i,i+1].filter(n=>n<count).map(async n=>unpack((await receive(n)).chunk,n)));
+      }
+      const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'));
+      const decoded=await new Response(stream).json();
+      data={...decoded,time:data.time};
+    }
+    if(body.op==='snapshot'&&(!data?.version||(!data.db&&!body.args.version)||
+      (body.args.version==='refresh'&&!data.me))){
       reason='FORMAT';throw Error();
     }
     return data;
   }catch(error){
     if(error instanceof RequestError)throw error;
     const err=new RequestError('NETWORK');
-    err.diagnostic=paths[via]+' '+(controller.signal.aborted?'TIMEOUT':reason);
+    err.diagnostic=paths[via]+(paged?' MINI':'')+' '+(controller.signal.aborted?'TIMEOUT':reason);
     throw err;
-  }finally{clearTimeout(timer)}
+  }finally{clearTimeout(timer);controller.abort()}
 }
 async function post(path,body) {
   const recover=['snapshot','preferences','journal','system','archives'].includes(body.op);
@@ -83,7 +110,10 @@ async function post(path,body) {
   const failed=[];
   for(const [index,via] of attempts.entries()){
     try{
-      const data=await request(path,body,via,recover?[2600,3400,4500][index]:15000);
+      const paged=!!via && body.op==='snapshot' && typeof DecompressionStream==='function' &&
+        (desktopReads || failed.some(f=>/BODY|TIMEOUT|PART/.test(f)));
+      const timeout=!recover?15000:paged?9000:[3600,4500,6000][index];
+      const data=await request(path,body,via,timeout,paged);
       route=via;
       return data;
     } catch(e) {
@@ -100,7 +130,8 @@ async function post(path,body) {
 // Race only public health checks. A sign-in proof or device code is sent once,
 // after choosing a reachable host. Leave the existing read fallbacks intact.
 export async function preferDesktopRoute(){
-  if(!globalThis.Promise?.any||globalThis.navigator?.onLine===false)return;
+  desktopReads=true;
+  if(!globalThis.Promise?.any)return;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),1900);
   try{
@@ -117,7 +148,7 @@ export async function preferDesktopRoute(){
   }catch{}finally{clearTimeout(timer);controller.abort()}
 }
 export async function checkSite(){
-  if(globalThis.navigator?.onLine===false)return 'Офлайн';
+  // A desktop WebView can report offline while HTTPS still works.
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
   try{
     const r=await fetch('./sw.js?check='+Date.now(),{cache:'no-store',signal:controller.signal,
@@ -289,12 +320,18 @@ export class FlightStore {
     if(!Number.isFinite(cache.savedAt)||!cache.db||Date.now()-cache.savedAt>cacheTTL || Date.now()<cache.savedAt){remove(this.prefix+'snapshot');return null}
     this.checkedAt=cache.savedAt;this.cachedVersion=cache.version;
     this.base=sanitize(cache.profile);
+    if(Number.isSafeInteger(cache.study)&&cache.study>0&&['schedule','subjects','materials','homework'].every(k=>Array.isArray(cache.db[k]))){
+      this.study=cache.study;this.academic=cache.db;
+    }
     // Always revalidate permissions. Rosters, contacts, logs and marks aren't cached.
     return {...cache, me:{...cache.me,role:'student',...(Object.prototype.hasOwnProperty.call(cache.me,'editor')?{editor:false}:{})}, marks:[], contacts:[],members:[],history:[]};
   }
   async snapshot(){
     const gen=this.generation;
-    const data=await this.call('snapshot',{version:this.version,delta:true,study:this.study});
+    // A non-matching version refreshes permissions and private fields. The
+    // server may reuse academic lists only when its study revision matches.
+    const version=this.version||(this.academic&&this.study?'refresh':'');
+    const data=await this.call('snapshot',{version,delta:true,study:this.study});
     this.uncertain=false;
     if(gen!==this.generation)return null;
     if(data.me&&!data.db&&this.academic&&data.study===this.study)data.db=this.academic;
@@ -327,7 +364,7 @@ export class FlightStore {
     this.study=data.study;this.academic=db;
     const timetable=data.timetable?{...data.timetable,report:{...data.timetable.report,review:undefined}}:null;
     this.checkedAt=Date.now();
-    this.save(this.prefix+'snapshot',{db,events,me,assessments,news,timetable,version:this.version,profile:this.base,savedAt:this.checkedAt});
+    this.save(this.prefix+'snapshot',{db,events,me,assessments,news,timetable,study:this.study,version:this.version,profile:this.base,savedAt:this.checkedAt});
     return data;
   }
   async flush(){

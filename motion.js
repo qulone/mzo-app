@@ -22,21 +22,30 @@ export function pageMotion(view,dir){
   if(!view||reduced())return;
   play(view,[{opacity:.35,transform:'translate3d('+dir*22+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],240);
 }
-export function calendarMotion(dir,sameWeek,previous,chosen){
+export function panelMotion(el,dir){
+  play(el,[{opacity:.42,transform:'translate3d('+dir*14+'px,0,0)'},
+           {opacity:1,transform:'translate3d(0,0,0)'}],205);
+}
+export function calendarMotion(dir,sameWeek,previous,fromLeft){
   if(reduced())return;
   const get=selector=>document.querySelector(selector);
   const old=get('#weekGrid [data-date="'+previous+'"]'),active=get('#weekGrid .on');
+  // A second tap continues from the moving highlight, not from its destination.
   if(sameWeek&&old&&active){
-    const shift=old.offsetLeft-active.offsetLeft;
+    const shift=Number.isFinite(fromLeft)?fromLeft-active.getBoundingClientRect().left:old.offsetLeft-active.offsetLeft;
     // Only the selection surface travels. Numbers stay fixed.
     play(active.querySelector('.date-surface'),[
       {transform:'translateX('+shift+'px)'},{transform:'translateX(0)'}
     ],210,0,spring);
-    return;
   }else{
-    play(get('#weekGrid'),[{transform:'translateX('+dir*32+'px)',opacity:.12},{transform:'translateX(0)',opacity:1}],280);
+    play(get('#weekGrid'),[{transform:'translateX('+dir*14+'px)',opacity:.45},{transform:'translateX(0)',opacity:1}],235);
   }
   play(get('#heroDate'),[{opacity:.25,transform:'translateY('+dir*8+'px)'},{opacity:1,transform:'translateY(0)'}],220);
+  play(get('#brief .focus-open'),[
+    {opacity:.55,transform:'translateX('+dir*10+'px)'},{opacity:1,transform:'translateX(0)'}
+  ],215);
+  play(get('#dayList'),[{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],225,18);
+  if(sameWeek)return;
   play(get('.sky .orbit-line'),[
     {strokeDashoffset:dir*150,opacity:.2},{strokeDashoffset:0,opacity:1}
   ],625);

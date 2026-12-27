@@ -53,10 +53,16 @@ function fixture(width,stop,theme){
     members:[me,{name:'Александра Кузнецова',id:'two',role:'student',username:'a_long_username',status:'active',editor:true,linked:true}]};
   const changes=[{kind:'pair',id:'s0',at:now.toISOString(),before:{room:'Г-200',date:schedule[0].date,start:'09:00'},after:{...schedule[0],start:'09:00',status:'here'}},
     {kind:'task',id:'one',at:now.toISOString(),before:null,after:{...homework[0],subject:'Линейная алгебра'}}];
-  let sub={enabled:false,version:0,classes:true,tasks:true,digest:false,night:true,ready:true,changes};
+  let sub={reminder:0,enabled:false,version:0,classes:true,tasks:true,digest:false,night:true,ready:true,changes};
   window.fetch=async(_,opt)=>{
     const {op,args}=JSON.parse(opt.body);
+    if(op==='system')return Response.json({ready:false,probe:{reason:'missing',at:now.toISOString()},waiting:0});
     if(op==='subscribe')sub={...sub,...args,version:sub.version+1};
+    if(op==='notify_test'){
+      window.testCount=(window.testCount||0)+1;
+      sub={...sub,test:{state:'pending',at:now.toISOString()}};
+    }
+    if(op==='preferences'&&sub.test)sub={...sub,test:{...sub.test,state:'sent'}};
     if(op==='profile'){
       const conflicts=[];
       for(const [key,{base,value}] of Object.entries(args.changes)){
@@ -98,6 +104,9 @@ function fixture(width,stop,theme){
     const input=q('#globalSearch'),canFocus=document.activeElement===input;
     input.value='алгебра';input.dispatchEvent(new Event('input',{bubbles:true}));
     await check('search');
+    await click('#searchFilters [data-filter="Задания"]');
+    if(q('#searchResults').querySelectorAll('.result').length!==1||!q('#searchResults').textContent.includes('матрицам'))throw Error('Фильтр заданий');
+    await click('#searchFilters [data-filter=""]');
     await click('[data-act=search-result]');
     await click('[data-act=goto-subject]');
     await click('#sheetBody [data-act=task-open]');await check('taskCard');
@@ -127,8 +136,9 @@ function fixture(width,stop,theme){
     await click('#dayNext');await check('tomorrow');await click('#dayNow');
     await click('#inboxBtn');await check('inbox');
     await click('#news [data-act="bot-settings"]');await check('settings');
+    await click('#botOptions [name="reminder"][value="60"]');
     await click('#botOptions input[name="digest"]');await click('#botOptions [type=submit]');
-    if(!sub.digest||!sub.enabled)throw Error('Подписка');
+    if(!sub.digest||!sub.enabled||sub.reminder!==60||!q('#botOptions [name="reminder"][value="60"]:checked'))throw Error('Подписка');
     await click('#botOptions [name="disable"]');
     if(sub.enabled)throw Error('Отписка');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait();
@@ -182,7 +192,7 @@ for(const width of sizes.includes(only)?[only]:sizes){
   }
   column.append(log,frame);document.querySelector('main').append(column);
   byFrame.set(frame.contentWindow,log);
-  const target=/^[a-z]{1,14}$/.test(stop||'')?stop:'';
+  const target=/^[a-zA-Z]{1,20}$/.test(stop||'')?stop:'';
   frame.srcdoc=template.replace(/<script type="module" src="[^"]+"><\/script>/,()=>'<script>('+fixture.toString()+')('+width+',"'+target+'","'+theme+'")<\/script><script type="module" src="'+url+'"><\/script>');
 }
 </script></body></html>

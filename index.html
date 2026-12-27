@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2627.3">
+<link rel="stylesheet" href="./interface.css?v=2627.4">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -288,13 +288,20 @@
 </div>
 
 <div class="searchpane" id="searchPane" aria-label="Поиск" role="dialog" aria-modal="true">
-  <div class="top"><input class="inp" id="globalSearch" aria-label="Поиск по всем разделам" data-field="global-search" placeholder="Поиск по всем разделам" style="flex:1"><button class="ibtn" data-act="search-close" aria-label="Закрыть" style="width:40px;height:40px;border-radius:11px" data-icon="x" data-size="17"></button></div>
+  <div class="top">
+    <div class="find-box"><span data-icon="search" data-size="18"></span>
+      <input id="globalSearch" aria-label="Поиск по всем разделам" data-field="global-search" placeholder="Предмет, аудитория, задание" enterkeyhint="search" autocomplete="off" maxlength="160">
+      <button data-act="search-clear" id="clearSearch" aria-label="Очистить запрос" data-icon="x" data-size="16" hidden></button>
+    </div>
+    <button class="ibtn" data-act="search-close" aria-label="Закрыть поиск" data-icon="down" data-size="20"></button>
+  </div>
+  <div id="searchFilters" role="group" aria-label="Раздел поиска" hidden></div>
   <div class="results" id="searchResults"></div>
 </div>
 
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2627.3"></script>
+<script type="module" src="./app.js?v=2627.4"></script>
 </body>
 </html>

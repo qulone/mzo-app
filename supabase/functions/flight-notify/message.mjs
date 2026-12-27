@@ -44,6 +44,17 @@ export function message(job) {
   if (job.kind === 'test') {
     text = 'Полётный лист · Уведомления подключены\nТеперь сообщения будут приходить в этот чат.';
     label = 'Настроить уведомления'; route = 'settings';
+  } else if (job.kind === 'reminder') {
+    // When several subgroups start together, avoid guessing a student's room.
+    const single = !p.parallel && /^[a-zA-Z0-9_-]{1,100}$/.test(p.id || '');
+    route = single ? 'pair-'+p.id : 'day-'+p.date;
+    label = single ? 'Открыть пару' : 'Расписание дня';
+    const when = day(p.date)+' · '+p.start+' мск';
+    const lines = p.parallel ? ['Начало занятий · '+when,'Несколько пар одновременно. Посмотри свою подгруппу.']
+      : ['Первая пара · '+when,[clean(p.subject,110),clean(p.subgroup,36)].filter(Boolean).join(' · '),
+        'Аудитория '+room(p.room)];
+    if (!p.parallel && p.status && p.status!=='unknown' && status[p.status]) lines.push(status[p.status]);
+    text = lines.join('\n');
   } else if (job.kind === 'digest') {
     route = 'day-'+p.date;
     label = 'План на '+day(p.date);
