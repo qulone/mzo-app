@@ -17,10 +17,21 @@ jobs:
         with:
           node-version: 24
       - run: node --test test/*.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f3bf01ab36bf51cb3eed6cae279d73264c11dfe
+          path: before
+          persist-credentials: false
       - name: Check synthetic screens in Chrome
         run: |
           python3 -m pip install --user playwright==1.55.0
           python3 test/screens.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flight-screens
+          path: comparison/
+          if-no-files-found: error
+          retention-days: 14
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5

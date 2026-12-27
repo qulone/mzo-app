@@ -23,5 +23,67 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
             output = page.locator("output").all_text_contents()
             print(theme, height, output, flush=True)
             assert all("экранов ✓" in line for line in output), output
+    # Reuse the same isolated fixture in a top-level page. Unlike opaque iframes,
+    # this has normal focus, history and keyboard behaviour.
+    def sample(base, motion="reduce"):
+        page.goto(f"{base}?theme=dark&screen=home&width=390")
+        source = page.locator("iframe").get_attribute("srcdoc")
+        tab = browser.new_page(viewport={"width": 390, "height": 844},
+                               reduced_motion=motion, service_workers="block")
+        tab.set_default_timeout(6500)
+        tab.route("**/*", lambda route: route.fulfill(content_type="text/html", body=source)
+                  if route.request.url.endswith("/sample.html") else route.abort())
+        tab.goto(f"http://127.0.0.1:{server.server_port}/sample.html")
+        tab.wait_for_selector("#brief .destination")
+        tab.wait_for_timeout(250)
+        return tab
+
+    def capture(tab, name):
+        tab.screenshot(path=f"comparison/{name}.png")
+
+    for label, base in (("before", url.replace("/test/", "/before/test/")), ("after", url)):
+        if label == "before" and not (root/"before/test/layout.html").exists():
+            continue
+        tab = sample(base)
+        capture(tab, label + "/01-day")
+        tab.click(".tabbar [data-tab=tasks]")
+        tab.wait_for_timeout(160)
+        capture(tab, label + "/02-tasks")
+        tab.click(".topbar [data-act=search-open]")
+        tab.fill("#globalSearch", "алгебра")
+        tab.wait_for_selector("[data-act=search-result]")
+        capture(tab, label + "/03-search")
+        if label == "after":
+            tab.locator("[data-act=search-result]").first.click()
+            tab.locator("#sheetBody [data-act=goto-subject]").first.click()
+            tab.locator("#sheetBody [data-act=task-open]").first.click()
+            for _ in range(3):
+                tab.go_back()
+                tab.wait_for_timeout(130)
+            tab.wait_for_function("""() => document.activeElement === document.querySelector('#globalSearch')
+                && document.activeElement.value === 'алгебра'""", timeout=2500)
+            print("Browser Back restores query and keyboard focus", flush=True)
+        tab.click("[data-act=search-close]")
+        tab.click("#profileBtn")
+        tab.wait_for_timeout(160)
+        capture(tab, label + "/04-profile")
+        tab.click(".topbar [data-act=admin-open]")
+        tab.wait_for_timeout(160)
+        capture(tab, label + "/05-admin")
+        tab.close()
+
+    tab = sample(url, "no-preference")
+    tab.wait_for_timeout(450)
+    count = tab.evaluate("""() => {
+        document.querySelector('[data-act=week-next]').click();
+        window.shots = document.getAnimations().filter(a => a.effect.getTiming().iterations === 1);
+        for (const a of shots) a.pause();
+        return shots.length;
+    }""")
+    print("Animations on week change", count, flush=True)
+    for ms in (0, 100, 300):
+        tab.evaluate("t => { for (const a of shots) a.currentTime = t; }", ms)
+        capture(tab, f"motion/{ms:03}ms")
+    tab.close()
     browser.close()
     server.shutdown()

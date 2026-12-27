@@ -1,10 +1,4 @@
--- Restore the previous handlers. Retain all subject links.
-alter policy my_delivery_status on flight.bot_outbox using (kind='probe' or member_id=(select flight.mid()));
-create policy group_pending_for_admin on flight.bot_outbox for select to flight_runtime using (
-  (select current_setting('flight.role',true))='admin' and state in ('pending','running')
-  and exists(select from flight.members m where m.id=member_id and m.group_id=(select flight.gid()))
-);
-
+-- Restore previous handlers while retaining any existing subject links.
 CREATE OR REPLACE FUNCTION flight.edit(op text, args jsonb, me flight.members)
  RETURNS jsonb
  LANGUAGE plpgsql

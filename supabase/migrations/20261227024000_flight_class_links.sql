@@ -1,12 +1,5 @@
 -- Stable subject link where confirmed. Legacy names are retained.
 alter table public.schedule add column subject_id text;
-alter policy my_delivery_status on flight.bot_outbox using (
-  kind='probe' or member_id=(select flight.mid()) or (
-    (select current_setting('flight.role',true))='admin' and state in ('pending','running')
-    and exists(select from flight.members m where m.id=member_id and m.group_id=(select flight.gid()))
-  )
-);
-drop policy group_pending_for_admin on flight.bot_outbox;
 
 CREATE OR REPLACE FUNCTION flight.edit(op text, args jsonb, me flight.members)
  RETURNS jsonb
