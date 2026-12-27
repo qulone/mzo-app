@@ -177,7 +177,7 @@ export class FlightStore {
     }
     this.entries=new Map();
     this.memory=new Map();
-    this.base={};this.checkedAt=0;this.version='';this.uncertain=false;
+    this.academic=null;this.study=null;this.base={};this.checkedAt=0;this.version='';this.uncertain=false;
     if(this.slot){
       // Move v1 edits one by one. Remove the old container only after all writes succeeded.
       const legacy=read(this.prefix+'pending'), blocked=read(this.prefix+'conflicts',[]);
@@ -294,9 +294,11 @@ export class FlightStore {
   }
   async snapshot(){
     const gen=this.generation;
-    const data=await this.call('snapshot',{version:this.version,delta:true});
+    const data=await this.call('snapshot',{version:this.version,delta:true,study:this.study});
     this.uncertain=false;
     if(gen!==this.generation)return null;
+    if(data.me&&!data.db&&this.academic&&data.study===this.study)data.db=this.academic;
+    if(data.me&&!data.db)throw new RequestError('NETWORK');
     if(data.profile&&!data.db&&this.version&&data.version){
       this.version=data.version;
       this.base=sanitize(data.profile);
@@ -321,10 +323,11 @@ export class FlightStore {
     if(data.me.id!==this.session.id || data.me.group_id!==this.session.group_id)throw new RequestError('STALE');
     this.version=data.version;
     this.base=sanitize(data.profile);
-    const {db,events,me}=data;
+    const {db,events,me,assessments,news}=data;
+    this.study=data.study;this.academic=db;
     const timetable=data.timetable?{...data.timetable,report:{...data.timetable.report,review:undefined}}:null;
     this.checkedAt=Date.now();
-    this.save(this.prefix+'snapshot',{db,events,me,timetable,version:this.version,profile:this.base,savedAt:this.checkedAt});
+    this.save(this.prefix+'snapshot',{db,events,me,assessments,news,timetable,version:this.version,profile:this.base,savedAt:this.checkedAt});
     return data;
   }
   async flush(){
@@ -385,7 +388,7 @@ export class FlightStore {
     if(this.slot&&read(this.slot)?.token===this.session?.token)remove(this.slot);
     const keys=keepDrafts?['snapshot','notices']:['snapshot','pending','conflicts','notices'];
     if(this.prefix)for(const k of keys)remove(this.prefix+k);
-    this.session=null;this.version='';this.base={};this.queue={};this.conflicts=[];
+    this.session=null;this.academic=null;this.study=null;this.version='';this.base={};this.queue={};this.conflicts=[];
   }
   clear(){this.endSession()}
   expire(){this.endSession({keepDrafts:true})}

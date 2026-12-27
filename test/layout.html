@@ -20,7 +20,7 @@ const get=async name=>{
   if(!response.ok)throw Error(name);
   return response.text();
 };
-const files=['index.html','app.css','interface.css','config.js','motion.js','daily.js','launch.js','notifications.js','data.js','app.js'];
+const files=['index.html','app.css','interface.css','config.js','motion.js','daily.js','planner.js','launch.js','notifications.js','data.js','app.js'];
 const src=Object.fromEntries(await Promise.all(files.map(async name=>[name,await get(name)])));
 function moduleURL(name){
   const body=src[name].replace(/from '\.\/([\w-]+\.js)(?:\?[^']*)?'/g,(_,file)=>"from '"+moduleURL(file)+"'");
@@ -81,7 +81,7 @@ function fixture(width,stop){
     async function check(name){
       await wait();
       await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations===1).map(a=>a.finished.catch(()=>{})));
-      const overflowing=[...document.querySelectorAll('.view.on,.view.on .toolbar,.view.on .tblwrap,.view.on .subtabs,.view.on .subtab,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
+      const overflowing=[...document.querySelectorAll('.view.on,.view.on .task-quick,.view.on .toolbar,.view.on .tblwrap,.view.on .subtabs,.view.on .subtab,.view.on .member,.view.on .day-focus,.sheet.on .body,.view.on .ledger,.tabbar,.topbar')]
          .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2);
       if(document.documentElement.scrollWidth>width+2||overflowing.length){
         failures.push(name+' '+overflowing.map(e=>e.className+' +'+(e.scrollWidth-e.clientWidth)).join(','));
@@ -93,6 +93,23 @@ function fixture(width,stop){
     await wait();
     if(document.body.classList.contains('locked')||!q('#brief .destination'))throw Error('Нет расписания');
     await check('home');
+    const nav=width>=1080?'.side ':'.tabbar ';
+    for(let i=0;i<10;i++)document.querySelectorAll('#weekGrid button')[i%7].click();
+    if(q('#weekGrid .on')?.dataset.date!=='2027-02-10')throw Error('Дата при быстрой навигации');
+    await click('#dayNow');
+    await click(nav+'[data-tab=tasks]');await check('studentTasks');
+    await click('#taskFlat [data-act=task-check]');
+    await new Promise(r=>setTimeout(r,680));
+    if(snapshot.profile.stage_one!=='ready'||q('#taskFlat .step-task')?.textContent!=='Отправил')throw Error('Статус Сделал');
+    await click('#taskFlat [data-act=task-check]');
+    await click('#taskFlat [data-act=task-check]');
+    if(!q('#sheetBody [data-value=sent][aria-pressed=true]'))throw Error('Статус Отправил');
+    await click('#sheetBody [data-value=accepted]');
+    await click('[data-act=sheet-close]');
+    if(q('#taskFlat .step-task'))throw Error('Статус Зачли');
+    await click('#taskFiltersBtn');await check('filters');await click('#taskFiltersBtn');
+    for(const tab of ['subjects','session','materials','schedule']){await click(nav+'[data-tab='+tab+']');await check('study'+tab)}
+    if(document.querySelectorAll('[id]').length!==new Set([...document.querySelectorAll('[id]')].map(e=>e.id)).size)throw Error('Повтор ID');
     await click('#dayNext');await check('tomorrow');await click('#dayNow');
     await click('#inboxBtn');await check('inbox');
     await click('#news [data-act="bot-settings"]');await check('settings');
@@ -104,6 +121,7 @@ function fixture(width,stop){
     await click('#profileBtn');await check('profile');
     await click((width>=1080?'.side':'.topbar')+' [data-act="admin-open"]');await check('admin');
     for(const tab of ['journal','members','tasks','subjects','materials','system']){
+      if(width<768&&['tasks','subjects','materials','system'].includes(tab))await click('[data-act="admin-more"]');
       await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);
     }
     await click('#view-admin [data-tab="schedule"]');

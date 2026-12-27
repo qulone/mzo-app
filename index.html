@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2627.1">
+<link rel="stylesheet" href="./interface.css?v=2627.2">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -64,7 +64,7 @@
 <div class="app">
 <header class="topbar">
     <button class="profile-btn" id="profileBtn" data-act="nav" data-tab="profile" aria-label="Профиль" title="Мой профиль"></button>
-    <div class="titles"><b id="barTitle">Полётный лист</b><span id="barSub">МАИ</span></div>
+    <div class="titles"><span id="scrollDate"></span><b id="barTitle">Полётный лист</b><span id="barSub">МАИ</span></div>
     <div class="utilities">
       <button class="ibtn" data-act="search-open" aria-label="Поиск" title="Поиск" data-icon="search" data-size="20"></button>
       <button class="ibtn" id="inboxBtn" data-act="inbox" data-icon="bell" aria-label="Уведомления" data-size="20"></button>
@@ -147,7 +147,7 @@
         <div id="brief"></div>
         <div class="dayhead">
           <h2 id="dayTitle">Сегодня</h2><span class="day-count" id="dayCount"></span>
-          <button id="dayShare" class="today-btn" data-act="share-day" hidden><span data-icon="copy" data-size="15"></span>Весь день</button>
+          <button id="dayShare" class="today-btn" data-act="share-day" hidden><span data-icon="copy" data-size="15"></span>Скопировать день</button>
         </div>
         <div id="dayList" class="stack"></div>
         <div id="alerts"></div>
@@ -170,7 +170,10 @@
     </section>
 
     <section class="view" id="view-tasks"><div class="section-title"><h1>Задания</h1><span class="muted" id="taskSummary"></span></div>
-      <div class="row task-tools">
+      <div class="task-quick" id="taskQuick">
+        <div id="taskShortcuts"></div><button class="btn ghost sm" id="taskFiltersBtn" data-act="task-options" aria-controls="taskOptions" aria-expanded="false">Фильтры</button>
+      </div>
+      <section id="taskOptions" hidden><div class="row task-tools">
         <input class="inp" data-field="task-search" aria-label="Поиск по заданиям" placeholder="Поиск" style="flex:1">
         <select class="inp" aria-label="Сортировка" data-field="task-sort" style="width:140px;flex:none">
           <option value="deadline">По дедлайну</option><option value="subject">По предмету</option><option value="custom">Мой порядок</option>
@@ -180,6 +183,7 @@
       </div>
       <div class="rail"><div class="track" id="taskChips"></div></div>
       <div class="rail hide" id="viewsRail"><div class="track" id="taskViews"></div></div>
+      <button class="btn ghost sm" data-act="task-reset">Сбросить фильтры</button></section>
       <div id="taskProgress"></div>
       <div class="sec hide" id="taskPinnedHead"><h2>Закреплённые</h2><div class="rule"></div></div>
       <div id="taskPinned" class="stack"></div>
@@ -189,7 +193,7 @@
     </section>
 
     <section class="view" id="view-session"><div class="section-title"><h1>Сессия</h1></div>
-      <div class="exam-pass">
+      <div id="studyTerms"></div><div class="exam-pass">
         <div class="ringwrap" id="sessionRing"></div>
         <div style="flex:1;min-width:0">
           <div class="pass-label" id="examLabel"></div>
@@ -234,7 +238,7 @@
   <button class="tabbtn" data-act="nav" data-tab="subjects"><span data-icon="book" data-size="22"></span>Предметы</button>
   <button class="tabbtn" data-act="nav" data-tab="tasks"><span data-icon="tasks" data-size="22"></span>Задания<span class="dot hide" id="badge">0</span></button>
   <button class="tabbtn" data-act="nav" data-tab="session"><span data-icon="cap" data-size="22"></span>Сессия</button>
-  <button class="tabbtn" data-act="nav" data-tab="materials"><span data-icon="folder" data-size="22"></span>Файлы</button>
+  <button class="tabbtn" data-act="nav" data-tab="materials"><span data-icon="folder" data-size="22"></span>Материалы</button>
 </nav>
 <div class="scrim" id="scrim" data-act="close-all"></div>
 <aside class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" aria-modal="true" inert><div class="grab" aria-hidden="true"></div><div class="head"><h3 id="sheetTitle"></h3><button class="ibtn" data-act="sheet-close" aria-label="Закрыть" data-icon="x" data-size="17"></button></div><div class="body" id="sheetBody"></div></aside>
@@ -291,6 +295,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2627.1"></script>
+<script type="module" src="./app.js?v=2627.2"></script>
 </body>
 </html>

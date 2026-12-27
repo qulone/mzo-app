@@ -246,7 +246,7 @@ html.dark .flight{filter:grayscale(1) contrast(1.09) brightness(1.16) drop-shado
   #weekGrid .day .date-surface{border-radius:15px}
   #view-schedule .sky .flight{width:34%}
   #view-schedule #heroDate{font-size:29px}
-  .weekpick #weekKind{display:none}
+  .weekpick #weekKind{display:inline;font-size:12px}
   #brief .focus-open{padding:15px 14px}
   #brief .focus-time,#brief .focus-time b,.day-switch button{font-size:12px}
   .day-switch button{padding-inline:9px}
@@ -636,10 +636,6 @@ html.dark{--panel-glow:#ffffff0b;--silver:#42444b;--halo:#9bb2f420;--mist-ink:#b
   #adminBody .subtabs{flex-wrap:wrap;border-radius:22px}
   #adminBody .subtab{padding:4px 2px;min-width:0;height:auto;min-height:44px;
     flex:1 1 auto;font-size:clamp(11.5px,3.55vw,14px);white-space:normal;overflow-wrap:anywhere;line-height:1.2}
-  /* The first three shortcuts share a row. Editors have only four sections. */
-  #adminBody .subtab:nth-last-child(n+5){flex-basis:calc((100% - 6px)/3)}
-  #adminBody .subtab:first-child:nth-last-child(4),
-  #adminBody .subtab:first-child:nth-last-child(4)~.subtab{flex-basis:calc((100% - 3px)/2)}
 }
 #adminBody .toolbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;margin-bottom:12px}
 #adminBody .toolbar .inp{min-width:0;min-height:46px;width:100%}
@@ -679,12 +675,10 @@ html.dark{--panel-glow:#ffffff0b;--silver:#42444b;--halo:#9bb2f420;--mist-ink:#b
   #adminBody .tbl td.c-act .acts{flex-wrap:wrap;justify-content:flex-end;gap:6px}
   #adminBody .tbl .ell{overflow:visible;text-overflow:clip;display:block}
   #adminBody .tbl td[colspan]::before{display:none}
-  #adminBody[data-section=schedule] .tbl td[data-l="Предмет"],#adminBody[data-section=tasks] .tbl td[data-l="Задание"],
-  #adminBody[data-section=materials] .tbl td[data-l="Название"],#adminBody[data-section=subjects] .tbl td[data-l="Предмет"]{
+  #adminBody .tbl td.primary-cell{
     order:-1;font-weight:600;font-size:16px;letter-spacing:-.025em;margin-bottom:5px;padding-right:32px;min-height:24px;
   }
-  #adminBody[data-section=schedule] .tbl td[data-l="Предмет"]::before,#adminBody[data-section=tasks] .tbl td[data-l="Задание"]::before,
-  #adminBody[data-section=materials] .tbl td[data-l="Название"]::before,#adminBody[data-section=subjects] .tbl td[data-l="Предмет"]::before{display:none}
+  #adminBody .tbl td.primary-cell::before{display:none}
   #adminBody .tbl td .tag{font-size:11px}
   #adminBody .tbl td.mono{font-family:inherit;font-weight:500;font-variant-numeric:tabular-nums}
   #adminBody .tbl .acts .mini{width:44px;height:44px}
@@ -734,3 +728,88 @@ html.dark{--panel-glow:#ffffff0b;--silver:#42444b;--halo:#9bb2f420;--mist-ink:#b
 .diagnostics summary{padding:12px;cursor:pointer}
 #entryKind{font-size:15px;margin-bottom:6px}
 #loginForm [hidden]{display:none}
+
+:root{--signal:#2458b8;--signal-bg:#306aff14;--baseline:4px;--press:100ms;--switch:170ms;--travel:215ms;--panel:280ms}
+html.dark{--signal:#aecbff;--signal-bg:#86b1ff24}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+button:active{transition-duration:var(--press)}
+[hidden],#adminBody .member[hidden],#view-tasks [hidden]{display:none!important}
+#scrollDate,.admin-extra,.mobile-choice{display:none}
+#view-schedule .dayhead{flex-wrap:wrap;gap:4px}
+#view-schedule .dayhead #dayShare{font-size:12px}
+#brief .focus-actions{display:flex;gap:2px;flex-wrap:wrap;padding:3px 6px}
+#brief .focus-actions button{white-space:nowrap;gap:4px;padding-inline:6px;min-height:44px}
+#brief .focus-actions .btn{width:auto;font-size:12px}
+#brief .focus-actions button[data-act=edit-open]{min-height:44px;flex-basis:44px}
+#brief .was-room,.step-task{color:var(--signal);background:var(--signal-bg)}
+#brief .brief-links{margin-top:8px}
+#weekGrid .day{min-width:0;touch-action:manipulation}
+#view-tasks .task-quick,#taskShortcuts,.task-actions,.archive-tools{display:flex;align-items:center;gap:6px}
+#view-tasks .task-quick{justify-content:space-between;margin:10px 0 16px}
+#taskShortcuts .chip,#taskFiltersBtn,#taskChips .chip{padding:0 12px;min-height:44px;font-size:13px;border-radius:22px;gap:5px}
+#taskShortcuts .chip.on{background:var(--tx);color:var(--ink)}
+#taskFiltersBtn,#taskShortcuts .chip:not(.on){color:var(--tx2);background:var(--s2);border:none}
+#taskFiltersBtn[aria-expanded=true]{background:var(--signal-bg);color:var(--signal)}
+#taskOptions{padding:0 0 12px}
+#taskOptions .track{flex-wrap:wrap;width:100%;height:auto}
+#taskOptions .rail{overflow:visible;mask-image:none}
+#view-tasks .task.checklist{display:grid;grid-template-columns:1fr 44px;align-items:start;gap:6px 12px}
+.task-actions{grid-column:1/-1}
+.task-actions button,.archive-tools button,.person-menu summary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:14px;cursor:pointer}
+.task-actions .step-task{gap:6px;padding:0 16px;border-radius:15px;font-weight:600}
+#taskFlat .task-content,.plan-row>div,.member b{min-width:0;overflow-wrap:anywhere}
+.profile-stamp{padding-top:16px;font-size:13px}
+#adminBody:not(.selecting) :is(.bulkbar,.c-chk){display:none!important}
+#adminBody .plan-date{margin:12px 0 4px;font-size:16px;font-weight:600;letter-spacing:-.03em}
+.plan-date::first-letter,#scrollDate::first-letter{text-transform:uppercase}
+.plan-row{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:11px 0;gap:4px}
+.plan-row>time{flex:none;font-size:14px;font-weight:600;width:49px}
+.plan-row>div{flex:1;font-size:15px;line-height:1.3}
+.plan-row small{display:block;color:var(--tx3);margin-top:4px;font-size:12px;font-weight:450}
+.plan-row .ibtn{width:44px;height:44px;flex:none;border-radius:14px}
+.archive-tools{justify-content:flex-end;gap:16px}
+.archive-tools button{color:var(--signal);font-weight:550}
+#adminBody .member{position:relative;padding:14px}
+#adminBody .member:has(details)>:is(b,p){display:block;padding-right:44px}
+.person-menu summary{position:absolute;top:8px;right:8px;border-radius:14px;list-style:none;background:var(--s2)}
+.person-menu summary::-webkit-details-marker{display:none}
+#adminBody .person-menu .member-actions{display:grid;grid-template-columns:1fr;padding-top:12px}
+#adminBody .member-actions button{min-height:44px}
+#adminBody .member-actions button[data-act=revoke]{color:var(--red)}
+#botHealth{margin-bottom:12px}
+#botHealth p{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+@media (max-width:767px){
+  html.scrolled body:has(#view-schedule.on) #scrollDate{display:block;color:var(--tx);font-size:15px;font-weight:600;white-space:normal}
+  html.scrolled body:has(#view-schedule.on) .titles :is(#barTitle,#barSub){display:none}
+  #view-schedule .sky{min-height:82px;padding-block:4px 8px}
+  #view-schedule .sky .flight{max-height:88px}
+  #view-schedule #heroDate{font-size:clamp(25px,7vw,32px)}
+  #view-schedule .calendar-glass{padding-bottom:2px}
+  #view-schedule .day-switch{margin-bottom:3px;padding-block:3px}
+  #weekGrid .day{height:50px;min-height:48px}
+  #brief .focus-open{padding:14px 16px 12px;gap:3px}
+  #brief .focus-teacher{display:none}
+  #brief .focus-time{flex-wrap:wrap}
+  #brief .destination{font-size:clamp(32px,10.6vw,48px)}
+  #brief .destination.long{font-size:21px}
+  #adminBody .subtabs,#adminBody .admin-extra.expanded{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:2px;width:100%;min-width:0}
+  #adminBody .admin-extra.expanded{grid-template-columns:1fr 1fr;margin:0 0 12px}
+  #adminBody .mobile-choice{display:flex;align-items:center;justify-content:center;gap:1px}
+  #adminBody .subtab{min-width:0;padding:2px;min-height:44px;font-size:clamp(11px,3.2vw,14px);border-radius:20px;white-space:normal}
+  #adminBody .subtab.on{color:var(--ink)}
+  #adminBody .subtabs:has([data-t=materials]){grid-template-columns:1fr 1fr}
+  #taskShortcuts .chip,#taskFiltersBtn,#taskChips .chip{padding:0 8px;gap:3px;font-size:clamp(11px,3.3vw,13px)}
+  #view-tasks .task-quick,#taskShortcuts{gap:4px}
+  .tabbar .tabbtn{min-width:0;padding-inline:0;font-size:clamp(9px,2.7vw,11px)}
+}
+@media(max-width:370px){
+  #brief .focus-actions button,#brief .focus-actions button:first-child{padding-inline:3px;font-size:12px}
+  #adminBody .mobile-choice svg{display:none}
+  #view-schedule .weekpick #weekKind{display:inline;font-size:12px}
+  #view-schedule #dayShare{font-size:11px}
+  #taskShortcuts .chip,#taskFiltersBtn{padding-inline:6px}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  :root,html.dark,html.light{--dock:var(--s1);--tx3:var(--tx2)}
+  .topbar,.tabbar,.sheet,.modal{backdrop-filter:none!important;background:var(--s1)!important}
+}

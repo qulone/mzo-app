@@ -42,9 +42,9 @@ test('offline shell includes HTML, both styles, all imports and no account data'
   assert.equal(w.request('https://example.org/rest/v1/rpc/flight','POST'),undefined);
   assert.equal(w.request('uploads/photo.jpg'),undefined);
 });
-test('a stalled connection yields the precached app while a working one delivers updates',async()=>{
+test('an active worker pins all assets until the next complete release activates',async()=>{
   const slow=worker(()=>new Promise(()=>{}));await slow.install();
   assert.equal(await (await slow.request('index.html')).text(),'saved:'+base+'index.html');
   const online=worker(async()=>new Response('new'));await online.install();
-  assert.equal(await (await online.request('')).text(),'new');
+  assert.equal(await (await online.request('')).text(),'saved:'+base+'index.html');
 });

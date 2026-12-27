@@ -4,7 +4,7 @@ const spring='cubic-bezier(.19,.85,.23,1.08)';
 const playing=new WeakMap();
 export const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function play(el,frames,duration=280,delay=0,easing=ease){
-  if(!el?.animate || reduced())return;
+  if(globalThis.document?.hidden||!el?.animate || reduced())return;
   playing.get(el)?.cancel();
   try{
     const animation=el.animate(frames,{duration,delay,easing,fill:'backwards'});
@@ -21,7 +21,6 @@ export function cascade(nodes,delay=0,offset=12){
 export function pageMotion(view,dir){
   if(!view||reduced())return;
   play(view,[{opacity:.35,transform:'translate3d('+dir*22+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],240);
-  cascade(view.querySelectorAll('.catalog,.pair,.day-focus,.task,.tlitem,.mat,.gallery figure,.fold,.member,.subtabs,.toolbar'),30);
 }
 export function calendarMotion(dir,sameWeek,previous,chosen){
   if(reduced())return;
@@ -32,7 +31,8 @@ export function calendarMotion(dir,sameWeek,previous,chosen){
     // Only the selection surface travels. Numbers stay fixed.
     play(active.querySelector('.date-surface'),[
       {transform:'translateX('+shift+'px)'},{transform:'translateX(0)'}
-    ],315,0,spring);
+    ],210,0,spring);
+    return;
   }else{
     play(get('#weekGrid'),[{transform:'translateX('+dir*32+'px)',opacity:.12},{transform:'translateX(0)',opacity:1}],280);
   }
@@ -44,11 +44,7 @@ export function calendarMotion(dir,sameWeek,previous,chosen){
     {transform:'translate(0,-50%) rotate(0)'},
     {transform:'translate('+dir*9+'px,-56%) rotate('+dir*6+'deg)',offset:.46},
     {transform:'translate(0,-50%) rotate(0)'}
-  ],490);
-  play(get('#brief .destination'),[
-    {opacity:.1,transform:'translateY('+dir*12+'px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}
-  ],285,0,spring);
-  cascade(document.querySelectorAll('#dayList .pair,#dayList .quiet-day'),30,dir*10);
+  ],310);
 }
 export function slideChoice(track,from){
   const active=track?.querySelector('.on');

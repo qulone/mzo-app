@@ -33,7 +33,7 @@ export function eventLabel({kind,before:a,after:b},format) {
   if(a.room!==b.room)list.push((a.room||'Аудитория')+' → '+(b.room||'уточняется'));
   if(a.status!==b.status)list.push(({here:'Преподаватель на месте',late:'Преподаватель задерживается',
     confirmed:'Пара подтверждена',absent:'Преподавателя не будет'})[b.status]||'Статус изменился');
-  if(a.start!==b.start||a.date!==b.date||a.end!==b.end)list.push('Перенос');
+  if(a.start!==b.start||a.date!==b.date||a.end!==b.end)list.push('Было '+format(a.date)+' в '+a.start+' →');
   return (list.join(' · ')||'Пара обновлена')+' · '+time;
 }
 const fields=[
@@ -47,7 +47,7 @@ const lastStatus={
   skipped:'Отправка отменена',blocked:'Открой чат и запусти бота снова',
   unknown:'Telegram не подтвердил доставку',limited:'Telegram временно ограничил отправку'
 };
-export function createNotifications({call, getMe, telegram, openSheet, esc, ic, date, time, toast, report}) {
+export function createNotifications({call, getMe, telegram, openSheet, esc, ic, date, time, toast, report, seen}) {
   const active=el=>el?.isConnected&&el.closest('.sheet.on');
   const get=selector=>document.querySelector(selector);
   const retry='<button class="btn ghost" data-act="bot-settings">Проверить ещё раз</button>';
@@ -71,6 +71,9 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
       root.querySelector('.bot-slot').innerHTML=banner(options);
       const list=root.querySelector('.recent-list');
       if(options.changes?.length){
+        const relevant=new Set(options.changes.filter(x=>x.kind==='task').map(x=>x.id));
+        document.querySelectorAll('.inbox-item').forEach(el=>{if(relevant.has(el.dataset.id))el.hidden=true});
+        seen?.(Math.max(...options.changes.map(x=>Number(x.seq)||0)));
         list.innerHTML='<div class="section-caption">Изменения за 48 часов</div>'+options.changes.map(x=>{
           const tag=x.after.archived?'div':'button';
           const attrs=tag==='button'?' data-act="'+(x.kind==='pair'?'pair-open':'task-open')+'" data-id="'+esc(x.id)+'"':'';
@@ -156,5 +159,5 @@ export function createNotifications({call, getMe, telegram, openSheet, esc, ic, 
       else if(active(root))root.innerHTML='<p class="muted">Настройки доступны при подключении к серверу.</p>'+retry;
     }
   }
-  return {banner,loadInbox,settings};
+  return {banner,loadInbox,settings,invalidate(){until=0}};
 }
