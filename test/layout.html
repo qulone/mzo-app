@@ -101,8 +101,11 @@ function fixture(width,stop,theme){
     await click('[data-act=search-result]');
     await click('[data-act=goto-subject]');
     await click('#sheetBody [data-act=task-open]');await check('taskCard');
-    await escape();await escape();await escape();
-    if(!q('#searchPane.on')||document.activeElement!==input||input.value!=='алгебра')throw Error('Возврат к поиску');
+    const trail=[];
+    for(let i=0;i<3;i++){
+      await escape();trail.push(q('#sheet.on')?q('#sheetTitle').textContent:q('#searchPane.on')?'Поиск':'Закрыто');
+    }
+    if(!q('#searchPane.on')||document.activeElement!==input||input.value!=='алгебра')throw Error('Возврат к поиску '+trail.join(' / ')+' · '+document.activeElement.nodeName+' '+input.value);
     await escape();
     const nav=width>=1080?'.side ':'.tabbar ';
     for(let i=0;i<10;i++)document.querySelectorAll('#weekGrid button')[i%7].click();
