@@ -1,0 +1,42 @@
+name: Flight checks
+on:
+  push:
+    branches: [main, flight-checks, flight-release]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/*.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f3bf01ab36bf51cb3eed6cae279d73264c11dfe
+          path: before
+          persist-credentials: false
+      - name: Check synthetic screens in Chrome
+        run: |
+          python3 -m pip install --user playwright==1.55.0
+          python3 test/screens.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flight-screens
+          path: comparison/
+          if-no-files-found: error
+          retention-days: 14
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash test/database.sh

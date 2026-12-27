@@ -87,10 +87,47 @@ export function parseGroupTable(text,code){
     const time_start=from.replace(/^(\d):/,'0$1:'),time_end=to.replace(/^(\d):/,'0$1:');
     if(!/^20\d\d-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||
       !clock(time_start)||!clock(time_end)||time_start>=time_end||!subject||subject.length>180||room.length>450||teacher.length>450||
-      !['ЛК','ЛР','ПЗ','Экзамен','Зачёт','Консультация','Коллоквиум','Доп. ПЗ'].includes(type))throw Error('TABLE');
+      !['ЛК','ЛР','ПЗ','Экзамен','Зачёт','Консультация','Коллоквиум','Доп. ПЗ','Пересдача'].includes(type))throw Error('TABLE');
     return {date,time_start,time_end,subject,type,room,teacher};
   });
 }
 export function filePairId(group,row){
   return 'file_'+group+'_'+row.date+'_'+row.time_start.replace(':','');
+}
+
+// Adjacent slots are allowed. A shared class occupies the whole group.
+export function overlaps(a,b){
+  return livePair(a)&&livePair(b)&&a.date===b.date&&a.time_start<b.time_end&&b.time_start<a.time_end&&
+    (!normalize(a.subgroup)||!normalize(b.subgroup)||normalize(a.subgroup)===normalize(b.subgroup));
+}
+export function calendarPreview(rows,existing,today,time='00:00'){
+  const fresh=[],conflicts=[],past=[],same=[],moved=[],parallel=[],missing=[];
+  const identical=(a,b)=>['date','time_start','time_end','type','subject','room','teacher','subgroup'].every(k=>normalize(a[k])===normalize(b[k]));
+  const relevant=rows.filter(r=>r.date>today||r.date===today&&r.time_end>time).sort(byStart);
+  const candidates=[];
+  for(const r of rows)if(r.date<today||r.date===today&&r.time_end<=time)past.push(r);
+  for(const r of relevant){
+    if(existing.some(x=>identical(x,r))||candidates.some(x=>identical(x,r)))same.push(r);
+    else candidates.push(r);
+  }
+  for(const r of candidates){
+    const hits=existing.filter(p=>overlaps(r,p));
+    if(hits.length){
+      conflicts.push({row:r,hits});
+      continue;
+    }
+    const others=candidates.filter(p=>p!==r&&overlaps(r,p));
+    if(others.length){
+      parallel.push(r);
+      continue;
+    }
+    const previous=existing.filter(x=>livePair(x)&&x.date===r.date&&x.time_start!==r.time_start&&
+      normalize(x.subject)===normalize(r.subject)&&normalize(x.type)===normalize(r.type)&&
+      normalize(x.subgroup)===normalize(r.subgroup)&&!relevant.some(y=>identical(x,y)));
+    if(previous.length)moved.push({row:r,hits:previous});
+    else fresh.push(r);
+  }
+  const days=new Set(relevant.map(r=>r.date));
+  for(const r of existing)if(livePair(r)&&days.has(r.date)&&(r.date>today||r.time_end>time)&&!relevant.some(x=>identical(r,x)))missing.push(r);
+  return {fresh,conflicts,past,same,moved,parallel,missing};
 }
