@@ -93,6 +93,17 @@ function fixture(width,stop,theme){
     await wait();
     if(document.body.classList.contains('locked')||!q('#brief .destination'))throw Error('Нет расписания');
     await check('home');
+    const escape=async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait()};
+    await click('.topbar [data-act="search-open"]');
+    const input=q('#globalSearch');
+    input.value='алгебра';input.dispatchEvent(new Event('input',{bubbles:true}));
+    await check('search');
+    await click('[data-act=search-result]');
+    await click('[data-act=goto-subject]');
+    await click('#sheetBody [data-act=task-open]');await check('taskCard');
+    await escape();await escape();await escape();
+    if(!q('#searchPane.on')||document.activeElement!==input||input.value!=='алгебра')throw Error('Возврат к поиску');
+    await escape();
     const nav=width>=1080?'.side ':'.tabbar ';
     for(let i=0;i<10;i++)document.querySelectorAll('#weekGrid button')[i%7].click();
     if(q('#weekGrid .on')?.dataset.date!=='2027-02-10')throw Error('Дата при быстрой навигации');
@@ -118,6 +129,7 @@ function fixture(width,stop,theme){
     await click('#botOptions [name="disable"]');
     if(sub.enabled)throw Error('Отписка');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait();
+    if(q('#sheet.on')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait()}
     await click('#profileBtn');await check('profile');
     await click((width>=1080?'.side':'.topbar')+' [data-act="admin-open"]');await check('admin');
     for(const tab of ['journal','members','tasks','subjects','materials','system']){

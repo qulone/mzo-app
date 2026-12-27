@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2627.2">
+<link rel="stylesheet" href="./interface.css?v=2627.3">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -201,7 +201,7 @@
           <div style="font-size:12px;color:var(--tx2);margin-top:3px" id="sessionSub">—</div>
         </div>
       </div>
-      <div id="debts"></div>
+      <div id="assessments"></div><div id="debts"></div>
       <div class="sec" id="examHead"><h2>По датам</h2><div class="rule"></div></div>
       <div class="timeline" id="sessionList"></div>
     </section>
@@ -243,19 +243,19 @@
 <div class="scrim" id="scrim" data-act="close-all"></div>
 <aside class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" aria-modal="true" inert><div class="grab" aria-hidden="true"></div><div class="head"><h3 id="sheetTitle"></h3><button class="ibtn" data-act="sheet-close" aria-label="Закрыть" data-icon="x" data-size="17"></button></div><div class="body" id="sheetBody"></div></aside>
 
-<div role="dialog" aria-modal="true" class="modal" id="mView">
+<div role="dialog" aria-modal="true" class="modal" id="mView" aria-label="Сохранить вид">
   <div class="mh"><h3>Сохранить вид</h3><div class="lead">Сохраним поиск, фильтр и сортировку.</div></div>
   <div class="mb"><div class="field"><label>Название</label><input class="inp" id="viewName" placeholder="Напр. Горящие дедлайны"></div></div>
   <div class="mf"><button class="btn" data-act="view-save">Сохранить</button><button class="btn ghost" data-act="view-close" style="width:42%">Отмена</button></div>
 </div>
 
-<div role="dialog" aria-modal="true" class="modal wide" id="mWeek">
+<div role="dialog" aria-modal="true" class="modal wide" id="mWeek" aria-label="Выбор недели">
   <div class="mh"><h3>Выбор недели</h3></div>
   <div class="mb"><div class="weeklist" id="weekList"></div></div>
   <div class="mf"><button class="btn ghost" data-act="week-close">Закрыть</button></div>
 </div>
 
-<div role="dialog" aria-modal="true" class="modal wide" id="mAtt">
+<div role="dialog" aria-modal="true" class="modal wide" id="mAtt" aria-label="Присутствующие">
   <div class="mh"><h3>Присутствующие</h3><div class="lead" id="attSubject">—</div></div>
   <div class="mb">
     <div id="attList" style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
@@ -270,12 +270,12 @@
   <div class="mf"><button class="btn" data-act="edit-save" id="editSaveBtn">Сохранить</button><button class="btn ghost" data-act="edit-close" style="width:40%">Отмена</button></div>
 </div>
 
-<div role="dialog" aria-modal="true" class="modal" id="mConfirm">
+<div role="dialog" aria-modal="true" class="modal" id="mConfirm" aria-label="Подтверждение">
   <div class="mh"><h3 id="cfTitle">Удалить?</h3><div class="lead" id="cfText"></div></div>
   <div class="mf" style="padding-top:14px"><button class="btn danger" data-act="cf-yes" id="cfYes">Удалить</button><button class="btn ghost" data-act="cf-no" style="width:42%">Отмена</button></div>
 </div>
 
-<div class="lightbox" id="lightbox">
+<div class="lightbox" id="lightbox" aria-label="Просмотр фото" role="dialog" aria-modal="true">
   <div class="bar"><span class="cap" id="lbCap"></span>
     <button data-act="lb-out" aria-label="Уменьшить" data-icon="zoomout" data-size="16"></button>
     <button data-act="lb-in" aria-label="Увеличить" data-icon="zoomin" data-size="16"></button>
@@ -287,14 +287,14 @@
     <div class="count" id="lbCount"></div></div>
 </div>
 
-<div class="searchpane" id="searchPane">
-  <div class="top"><input class="inp" id="globalSearch" data-field="global-search" placeholder="Поиск по всем разделам" style="flex:1"><button class="ibtn" data-act="search-close" aria-label="Закрыть" style="width:40px;height:40px;border-radius:11px" data-icon="x" data-size="17"></button></div>
+<div class="searchpane" id="searchPane" aria-label="Поиск" role="dialog" aria-modal="true">
+  <div class="top"><input class="inp" id="globalSearch" aria-label="Поиск по всем разделам" data-field="global-search" placeholder="Поиск по всем разделам" style="flex:1"><button class="ibtn" data-act="search-close" aria-label="Закрыть" style="width:40px;height:40px;border-radius:11px" data-icon="x" data-size="17"></button></div>
   <div class="results" id="searchResults"></div>
 </div>
 
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2627.2"></script>
+<script type="module" src="./app.js?v=2627.3"></script>
 </body>
 </html>

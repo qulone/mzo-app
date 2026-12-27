@@ -1,9 +1,9 @@
-import {deadlineInfo,orderedIds,campusDay,termOf,termName,coursePassed,recordSource,searchEntry,highlightMatch} from './planner.js?v=2627.2';
-import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2627.2';
-import { createNotifications, notificationRoute } from './notifications.js?v=2627.2';
+import {deadlineInfo,orderedIds,campusDay,termOf,termName,coursePassed,recordSource,searchEntry,highlightMatch} from './planner.js?v=2627.3';
+import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab } from './motion.js?v=2627.3';
+import { createNotifications, notificationRoute } from './notifications.js?v=2627.3';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.2';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2627.2';
+import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.3';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,fileChanges,changeNotes,parseGroupTable,tableHeader,filePairId} from './daily.js?v=2627.3';
 import { refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -351,6 +351,8 @@ function applySnapshot(data){
     }
     if(changes.length)toast(changes.length===1?changes[0]:'Изменений в расписании · '+changes.length,'',{label:'Смотреть',fn:inbox});
   }
+  if(previous&&layerRole!==roleStamp()){layers.length=0;closeSheet();closeSearch()}
+  layerRole=roleStamp();
   if(!canManage()){
     latestJournal++;loadingDay='';audit=[];journalRows=[];loadedDay='';clearSelected();$('#adminBody').replaceChildren();
     if(state.tab==='admin'&&(!canEdit()||!editorTabs.includes(state.adminTab))){closeModal('#mEdit');closeModal('#mAtt');closeSheet();go('schedule')}
@@ -379,7 +381,7 @@ function connectionProblem(e){
   $('#copyConnection').textContent='Скопировать диагностику';
   // Fixed categories only. No raw exception, client URL, launch data or account id.
   const info=$('#connectionInfo');
-  const summary='PL 2627.2 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
+  const summary='PL 2627.3 · '+(launch.mini?'TG':'Web')+' · '+(saved?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
   info.textContent=summary;
   checkSite().then(status=>{
     if(connectionAttempt!==n)return;
@@ -1032,7 +1034,7 @@ function subjectCard(s){
   const next=mainPair(db.schedule.filter(p=>pairVisible(p)&&sid(p.subject)===s.id),todayISO(),localTime());
   const pinned=state.pinsSubject.has(s.id),id=esc(s.id);
   const mark=symbols.get(s.id)||(code(s.id)==='··'?s.name.slice(0,2).toUpperCase():code(s.id));
-  const subtitle=state.passed.has(s.id)?'Сдано':next?fdate(next.date):'';
+  const subtitle=coursePassed(state.passed,s.id,studyTerm)?'Сдано':next?fdate(next.date):'';
   return '<article class="subj catalog" tabindex="0" data-act="subject-open" data-id="'+id+'">'+
     '<div class="catalog-head"><span class="monogram" aria-hidden="true">'+esc(mark)+'</span>'+
     '<button class="pinbtn'+(pinned?' on':'')+'" data-act="pin-subject" data-id="'+id+'" aria-label="Закрепить" aria-pressed="'+pinned+'">'+ic('pin',17)+'</button></div>'+
@@ -1053,8 +1055,8 @@ function renderSubjects(){
   if(state.subjSort==='exam')list.sort(function(a,b){return (hasExam(b.id)-hasExam(a.id))||a.name.localeCompare(b.name,'ru')});
   if(state.subjSort==='materials')list.sort(function(a,b){return matN(b.id)-matN(a.id)});
   var pinned=list.filter(function(s){return state.pinsSubject.has(s.id)});
-  var passed=list.filter(function(s){return state.passed.has(s.id)&&!state.pinsSubject.has(s.id)});
-  var rest=list.filter(function(s){return !state.pinsSubject.has(s.id)&&!state.passed.has(s.id)});
+  var passed=list.filter(function(s){return coursePassed(state.passed,s.id,studyTerm)&&!state.pinsSubject.has(s.id)});
+  var rest=list.filter(function(s){return !state.pinsSubject.has(s.id)&&!coursePassed(state.passed,s.id,studyTerm)});
   $('#subjectPinnedHead').classList.toggle('hide',!pinned.length);
   $('#subjectPinned').innerHTML=pinned.map(subjectCard).join('');
   $('#subjectPassedHead').classList.toggle('hide',!passed.length);
@@ -1140,7 +1142,7 @@ function renderTasks(){
     g.innerHTML=Object.keys(by).map(function(k){
       var items=by[k],open=state.openGroups.has(k)||state.taskFilter==='hot',d2=items.filter(isDone).length;
       return '<div class="group'+(open?' open':'')+'" style="'+scv(k)+'">'+
-      '<div class="gh" data-act="group-toggle" data-key="'+esc(k)+'"><span class="code">'+code(k)+'</span>'+
+      '<div class="gh" role="button" tabindex="0" data-act="group-toggle" data-key="'+esc(k)+'"><span class="code">'+code(k)+'</span>'+
       '<b>'+esc(subjectName(k))+'</b><span class="n">'+d2+'/'+items.length+'</span><span class="cv">'+ic('right',15)+'</span></div>'+
       '<div class="gb">'+items.map(taskCard).join('')+'</div></div>';
     }).join('');
@@ -1150,18 +1152,26 @@ function renderTasks(){
 }
 function renderSession(){
   renderDebts();
-  const dates=db.schedule.filter(r=>pairVisible(r)&&livePair(r)&&['Экзамен','Зачёт','Консультация','Пересдача'].includes(r.type)).map(r=>({id:r.id,type:r.type,end:r.time_end,d:r.date,s:sid(r.subject)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
-  var sorted=SESSION_EVENTS.filter(x=>!dates.some(y=>x.s===y.s&&(x.d===y.d||!x.d))).concat(dates).sort(function(a,b){return (a.d||'9999').localeCompare(b.d||'9999')});
+  const terms=[...new Set([termOf(todayISO()),...db.schedule.map(r=>termOf(r.date)),...Object.keys(assessments),studyTerm])].sort();
+  const confirmed=assessments[studyTerm];
+  const roster=confirmed?db.subjects.filter(s=>confirmed.includes(s.id)):[];
+  $('#studyTerms').innerHTML='<select class="inp" data-field="term" aria-label="Учебный период">'+terms.map(t=>'<option value="'+esc(t)+'"'+(studyTerm===t?' selected':'')+'>'+esc(termName(t))+'</option>').join('')+'</select>'+
+    (canManage()&&online?'<button class="btn ghost sm" data-act="assessments">Сверить состав</button>':'');
+  $('#assessments').innerHTML=confirmed?fold('composition','book','Предметы с аттестацией',roster.map(s=>
+    '<button class="prep-line" data-act="subject-open" data-id="'+esc(s.id)+'">'+esc(s.name)+ic(coursePassed(state.passed,s.id,studyTerm)?'verify':'right',16)+'</button>').join(''),String(roster.length)):
+    '<p class="muted">Состав уточняется. Прогресс появится после сверки списка.</p>';
+  const dates=db.schedule.filter(r=>termOf(r.date)===studyTerm&&pairVisible(r)&&livePair(r)&&['Экзамен','Зачёт','Консультация','Пересдача'].includes(r.type)).map(r=>({id:r.id,type:r.type,end:r.time_end,d:r.date,s:sid(r.subject)||r.subject,n:r.type+' · '+r.time_start+' · '+r.room}));
+  var sorted=SESSION_EVENTS.filter(x=>(x.d?termOf(x.d):x.term||'2026-autumn')===studyTerm&&!dates.some(y=>x.s===y.s&&(x.d===y.d||!x.d))).concat(dates).sort(function(a,b){return (a.d||'9999').localeCompare(b.d||'9999')});
   var next=null;sorted.forEach(function(e){if(!next&&(e.type==='Экзамен'||/^Экзамен/.test(e.n))&&(e.d>todayISO()||e.d===todayISO()&&(!e.end||e.end>localTime())))next=e});
-  var doneS=db.subjects.filter(s=>state.passed.has(s.id)).length,totS=db.subjects.length,pctS=totS?doneS/totS:0;
-  $('#sessionRing').innerHTML=ringHTML(pctS,'сдано',doneS+'/'+totS,'currentColor',72);
+  const doneS=roster.filter(s=>coursePassed(state.passed,s.id,studyTerm)).length,totS=roster.length;
+  $('#sessionRing').innerHTML=totS?ringHTML(doneS/totS,'сдано',doneS+'/'+totS,'currentColor',72):ic('plane',38);
   $('#examLabel').textContent=next?'Следующий экзамен':'Прогресс';
   $('#examHead').hidden=!sorted.length;
   $('#sessionTitle').textContent=next?subjectName(next.s):dates.some(e=>e.type==='Экзамен')?'Впереди нет экзаменов':'Ждём даты экзаменов';
   const days=next?daysLeft(next.d):0;
   $('#sessionSub').textContent=next?fdate(next.d)+' · '+(days>1?'через '+days+' '+plural(days,'день','дня','дней'):days===1?'завтра':'сегодня'):'Отмечай сданные предметы в каталоге';
   sorted.sort((a,b)=>Number(!!a.d&&a.d<todayISO())-Number(!!b.d&&b.d<todayISO()));
-  $('#sessionList').innerHTML=sorted.map(function(e){
+  const eventRow=function(e){
     var label='скоро',cls='',past=false;
     if(e.d&&(e.d<todayISO()||e.d===todayISO()&&e.end&&e.end<=localTime())){label='прошло';past=true} else if(e.n.indexOf('Экзамен')>=0){label='экзамен';cls='exam'}
     else if(!e.d)label='дата уточняется';
@@ -1174,7 +1184,18 @@ function renderSession(){
     return '<div class="tlitem'+(past?' past':'')+'" style="'+scv(e.s)+'"><'+tag+(act?' data-act="'+act+'" data-id="'+esc(e.id||e.s)+'"':'')+' class="tlcard">'+
     '<div class="dt"><b class="mono">'+(dd?dd.getDate():'—')+'</b><span>'+(dd?MS[dd.getMonth()]:'дата')+'</span></div>'+
     '<div class="info"><span class="tag '+cls+'">'+label+'</span><h3>'+esc(subjectName(e.s))+'</h3><p>'+esc(e.n)+'</p></div>'+(act?ic('right',15):'')+'</'+tag+'></div>';
-  }).join('');
+  };
+  const passed=e=>e.d&&(e.d<todayISO()||e.d===todayISO()&&e.end&&e.end<=localTime());
+  $('#sessionList').innerHTML=sorted.filter(e=>e.d&&!passed(e)).map(eventRow).join('')+
+    fold('waiting','clock','Даты уточняются',sorted.filter(e=>!e.d).map(eventRow).join(''))+
+    fold('previous','calendar','Прошедшие события',sorted.filter(passed).map(eventRow).join(''));
+}
+function assessmentEditor(){
+  if(!canManage()||!online)return;
+  const ids=assessments[studyTerm]||[];
+  openSheet('Состав · '+termName(studyTerm),'<p class="muted">Выбери только предметы с аттестацией. Список будет общим для группы.</p>'+
+    db.subjects.map(s=>'<label class="bot-toggle">'+esc(s.name)+'<input type="checkbox" name="assessment" value="'+esc(s.id)+'"'+(ids.includes(s.id)?' checked':'')+'></label>').join('')+
+    '<button class="btn" data-act="assessment-save" data-version="'+esc(LS.version)+'">Сохранить для группы</button>');
 }
 var MAT_LABELS={'Домашнее задание':'ДЗ','К сессии / Билеты':'К сессии','Конспект / С пары':'Конспекты'};
 function renderMaterials(){
@@ -1218,7 +1239,7 @@ function renderMaterials(){
     '<div class="mat" style="'+scv(l.subject)+'">'+inner+'</div>';
   }).join(''):'';
   $('#materialGallery').innerHTML=photos.map(function(p,i){
-    return '<figure data-act="photo-open" data-scope="mat" data-i="'+i+'"><img data-photo="'+esc(p.id)+'" alt="'+esc(p.caption)+'" loading="lazy"><figcaption>'+esc(p.caption)+'</figcaption></figure>';
+    return '<figure role="button" tabindex="0" data-act="photo-open" data-scope="mat" data-i="'+i+'"><img data-photo="'+esc(p.id)+'" alt="'+esc(p.caption)+'" loading="lazy"><figcaption>'+esc(p.caption)+'</figcaption></figure>';
   }).join('');
   observePhotos();
   $('#materialEmpty').innerHTML=items.length?'':'<div class="empty"><div class="eic">'+ic('folder',24)+'</div>'+
@@ -1232,7 +1253,7 @@ function renderProfile(){
     const value=LS.get('points_'+s.id,''),note=LS.get('notes_'+s.id,'');
     return '<button class="prep-line" data-act="subject-open" data-id="'+esc(s.id)+'"><span>'+esc(s.name)+
       (value||note?'<small class="clamp1">'+esc([value,note].filter(Boolean).join(' · '))+'</small>':'')+'</span>'+
-      (state.passed.has(s.id)?ic('verify',17):'')+ic('right',14)+'</button>';
+      (coursePassed(state.passed,s.id,studyTerm)?ic('verify',17):'')+ic('right',14)+'</button>';
   }).join('');
   $('#profileBody').innerHTML='<div class="idcard"><div class="avatar">'+esc(initials)+'</div><div><b>'+esc(name||'Без имени')+'</b>'+
     '<span>'+esc([me.group,me.editor?'Редактор':roleLabel(me.role)].filter(Boolean).join(' · '))+'</span>'+
@@ -1501,10 +1522,12 @@ function compressImage(file){
     img.src=url;
   });
 }
+function materialType(m){return m.kind==='photo'?'Фото':m.body?'Текст':safeLink(m.url)?'Ссылка':'Архив группы'}
 function openMaterial(id){
-  const m=db.materials.find(x=>x.id===id);
-  if(!m)return;
-  if(m.body)openSheet(m.caption,block('book',subjectName(m.subject),m.body));
+  const m=db.materials.find(x=>x.id===id);if(!m)return;
+  const host=safeLink(m.url)?new URL(m.url).host:'';
+  openSheet(m.caption,block('book',[materialType(m),subjectName(m.subject)].join(' · '),[m.category,host,m.body].filter(Boolean).join(NL))+
+    (m.body?'':materialRow(m))+(canEdit()?'<button class="btn ghost" data-act="edit-open" data-kind="material" data-id="'+esc(m.id)+'">Изменить материал</button>':''));
 }
 function positionSubtab(){
   const active=$('#adminBody .subtab.on');
@@ -1545,7 +1568,45 @@ function syncScrim(){
   $('#scrim').classList.toggle('on',any);tgBack();
 }
 const returnFocus=new WeakMap();
-let clearSheet;
+let clearSheet,layerRole='',drilling=false;
+const layers=[];
+const roleStamp=()=>[me?.id,me?.role,!!me?.editor,selectedGroup].join('.');
+function trackLayer(){
+  if(launch.mini||window.parent!==window)return;
+  try{history.pushState({flightLayer:true},'')}catch{}
+}
+function backLayer(){
+  const last=layers.pop();
+  if(!last||last.role!==roleStamp()){layers.length=0;closeSheet();return}
+  if(last.search){
+    closeSheet();showPanel($('#searchPane'));tgBack();
+    $('#globalSearch').focus({preventScroll:true});$('#searchResults').scrollTop=last.top;
+    return;
+  }
+  const body=$('#sheetBody');
+  $('#sheetTitle').textContent=last.title;
+  for(const key of Object.keys(body.dataset))delete body.dataset[key];
+  Object.assign(body.dataset,last.dataset);
+  body.replaceChildren(...last.children);body.scrollTop=last.top;
+  if(last.focus?.isConnected)last.focus.focus({preventScroll:true});else $('#sheet').focus({preventScroll:true});
+  if($('#news'))notifications.loadInbox($('#news'));
+  if(last.dataset.subject)state.subjPhotos=db.materials.filter(m=>m.subject===last.dataset.subject&&m.kind==='photo');
+  observePhotos();syncScrim();
+}
+function drill(open){
+  drilling=true;
+  try{open()}finally{drilling=false}
+}
+function panelBack(){
+  if(!launch.mini&&window.parent===window&&history.state?.flightLayer){
+    history.back();return;
+  }
+  if($('#sheet').classList.contains('on'))backLayer();else closeSearch();
+}
+window.addEventListener('popstate',()=>{
+  if($('.modal.on,.lightbox.on')){trackLayer();closeTop();return}
+  if($('#sheet.on'))backLayer();else if($('#searchPane.on'))closeSearch();
+});
 function showPanel(node){
   if(node.classList.contains('on'))return;
   returnFocus.set(node,document.activeElement);
@@ -1565,14 +1626,19 @@ function hidePanel(node){
 function openSheet(title,html){
   const sheet=$('#sheet'),body=$('#sheetBody'),opened=sheet.classList.contains('on');
   clearTimeout(clearSheet);
-  delete body.dataset.pair;
+  const push=opened&&drilling&&!$('.private-code',body);
+  const top=opened&&!push?body.scrollTop:0;
+  if(push)layers.push({role:roleStamp(),title:$('#sheetTitle').textContent,dataset:{...body.dataset},
+    top:body.scrollTop,focus:document.activeElement,children:[...body.childNodes]});
+  if(!opened||push)trackLayer();
+  for(const key of Object.keys(body.dataset))delete body.dataset[key];
   $('#sheetTitle').textContent=title;
-  body.innerHTML=html;body.scrollTop=0;
+  body.innerHTML=html;body.scrollTop=top;
   showPanel(sheet);syncScrim();paintIcons(body);
-  cascade(body.children,opened?0:70,opened?8:18);
+  if(push)sheet.focus({preventScroll:true});
 }
 function closeSheet(){
-  pendingFile=null;
+  layers.length=0;pendingFile=null;
   const body=$('#sheetBody');
   delete body.dataset.pair;
   hidePanel($('#sheet'));syncScrim();
@@ -1830,25 +1896,28 @@ function openDebts(){
   for(const key of keys){
     if(!/^debt_[A-Za-z0-9_-]{1,100}$/.test(key))continue;
     const value=parseDebt(LS.get(key,''));
-    if(value)result.push({...value,subject:key.slice(5)});
+    if(value){
+      const record=JSON.parse(LS.get(key,''));
+      result.push({...value,key:key.slice(5),subject:typeof record.subject==='string'?record.subject:key.slice(5)});
+    }
   }
   return result.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
 }
 function renderDebts(){
   const rows=openDebts();
   $('#debts').innerHTML=!dailyReady()?'':'<div class="sec"><h2>Мои долги</h2><div class="rule"></div><button class="btn ghost xs" data-act="debt-edit">'+ic('plus',14)+'Добавить</button></div>'+
-    (rows.length?'<div class="card debt-list">'+rows.map(r=>'<button class="prep-line" data-act="debt-edit" data-id="'+esc(r.subject)+'">'+ic('target',17)+'<span><b>'+
+    (rows.length?'<div class="card debt-list">'+rows.map(r=>'<button class="prep-line" data-act="debt-edit" data-id="'+esc(r.key)+'">'+ic('target',17)+'<span><b>'+
       esc(subjectName(r.subject))+'</b><small class="pre">'+esc(r.text)+'</small><small>'+esc(r.date?'Следующая сдача · '+fdate(r.date):'Дата уточняется')+'</small></span>'+ic('right',15)+'</button>').join('')+'</div>':
       '');
 }
-function editDebt(subject){
+function editDebt(key){
   if(!dailyReady())return;
-  const debt=openDebts().find(x=>x.subject===subject);
-  const available=db.subjects.filter(s=>!openDebts().some(d=>d.subject===s.id));
-  if(!debt&&!available.length)return toast('Открой существующую запись по предмету');
-  editCtx={kind:'debt',id:subject||''};$('#formError').hidden=true;
+  const debt=openDebts().find(x=>x.key===key),subject=debt?.subject;
+  const available=db.subjects;
+  if(!debt&&!available.length)return toast('В каталоге пока нет предметов');
+  editCtx={kind:'debt',id:key||uid('work'),subject};$('#formError').hidden=true;
   $('#editTitle').textContent=debt?'Личный долг':'Добавить долг';
-  $('#editLead').textContent='Одна запись на предмет. Можно указать несколько работ с новой строки.';
+  $('#editLead').textContent='У каждой работы свой срок. Можно добавить ещё одну по тому же предмету.';
   $('#editBody').innerHTML=(debt?'<strong>'+esc(subjectName(subject))+'</strong>':'<label class="field">Предмет<select class="inp" id="dSubject">'+
     available.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label>')+
     '<label class="field">Что досдать<textarea id="dText" class="inp" rows="4" maxlength="1000" placeholder="Что осталось сделать или принести">'+esc(debt?.text||'')+'</textarea></label>'+
@@ -1857,9 +1926,9 @@ function editDebt(subject){
   openModal('#mEdit');
 }
 function saveDebt(closed){
-  const subject=editCtx.id||fv('dSubject'),value=JSON.stringify({text:fv('dText').trim(),date:fv('dDate')});
+  const subject=editCtx.subject||fv('dSubject'),value=JSON.stringify({subject,text:fv('dText').trim(),date:fv('dDate')});
   if(!subject||(!closed&&(!parseDebt(value)||value.length>3000)))return toast('Проверь описание и дату','err');
-  LS.set('debt_'+subject,closed?'':value);
+  LS.set('debt_'+editCtx.id,closed?'':value);
   closeModal('#mEdit');refresh();
   toast(closed?'Долг закрыт':'Сохранено в личных записях','ok');
 }
@@ -1977,19 +2046,20 @@ function openSubjectSheet(id){
   var photos=db.materials.filter(function(m){return m.subject===id&&m.kind==='photo'});state.subjPhotos=photos;
   var links=db.materials.filter(function(m){return m.subject===id&&m.kind!=='photo'});
   var rel=db.schedule.filter(function(r){return pairVisible(r)&&livePair(r)&&sid(r.subject)===id&&(r.date>todayISO()||r.date===todayISO()&&r.time_end>localTime())}).sort(byStart).slice(0,4);
-  var tasks=db.homework.filter(function(h){return h.subject===id});
-  var html=(teachersFor(s)?block('person','Преподаватели',teachersFor(s)):'')+block('trophy','Автомат и зачёт',s.auto)+block('person','Слова преподавателя',s.teacher)+
-  block('pencil','Что было на паре',s.lessons)+block('cap','К сессии / экзамену',s.exam);
-  if(s.cheat)html+='<div class="card"><div class="ct"><span class="ci">'+ic('sparkle',14)+'</span>Шпора к сессии</div>'+
-  '<div class="pre" style="font-size:13px;color:var(--tx2);line-height:1.6;overflow-wrap:anywhere">'+esc(s.cheat)+'</div>'+
-  '<button class="btn ghost sm" style="margin-top:10px" data-act="share-cheat" data-id="'+esc(s.id)+'">'+ic('share',12)+'Скопировать шпаргалку</button></div>';
-  if(s.sc)html+=block('flame','Фишка предмета',s.sc);
+  var tasks=db.homework.filter(h=>h.subject===id&&!isDone(h));
+  let html='';
+  const extra=fold('rules','trophy','Правила и зачёт',block('trophy','Автомат и зачёт',s.auto)+block('person','Слова преподавателя',s.teacher))+
+    fold('history','pencil','История занятий и советы',block('pencil','Что было на паре',s.lessons)+block('flame','Совет',s.sc))+
+    fold('exam','cap','К экзамену',block('cap','Подготовка',s.exam)+block('book','Шпаргалка',s.cheat)+
+      (s.cheat?'<button class="btn ghost" data-act="share-cheat" data-id="'+esc(s.id)+'">Скопировать шпаргалку</button>':''));
   if(rel.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('calendar',14)+'</span>Ближайшие пары</div>'+
   rel.map(r=>'<button class="prep-line" data-act="pair-open" data-id="'+esc(r.id)+'"><span>'+esc(fdate(r.date)+' · '+r.time_start+' · '+r.type)+'<small>'+esc(r.room||'Аудитория уточняется')+'</small></span>'+ic('right',15)+'</button>').join('')+'</div>';
   if(tasks.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('tasks',14)+'</span>Задания ('+tasks.length+')</div>'+
   '<div style="display:flex;flex-direction:column;gap:6px">'+tasks.map(function(x){
     return '<button class="histitem" style="text-align:left;width:100%;margin:0" data-act="task-open" data-id="'+esc(x.id)+'"><span class="clamp1" style="flex:1;min-width:0">'+esc(x.text)+'</span>'+(isDone(x)?'<span class="pill ok">'+ic('check',10)+'</span>':'')+'</button>';
   }).join('')+'</div></div>';
+  const names=teachersFor(s);
+  if(names)html+=block('person','Преподаватели',names);
   if(links.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('link',14)+'</span>Материалы</div>'+
   '<div style="font-size:13px;color:var(--tx2);line-height:1.8">'+links.map(function(l){
     if(l.body)return '<button data-act="material-open" data-id="'+esc(l.id)+'">'+esc(l.caption)+'</button>';
@@ -1997,15 +2067,21 @@ function openSubjectSheet(id){
   }).join('<br>')+'</div></div>';
   if(photos.length)html+='<div class="card"><div class="ct"><span class="ci">'+ic('camera',14)+'</span>Фото ('+photos.length+')</div>'+
   '<div class="gallery">'+photos.map(function(p,i){
-    return '<figure data-act="photo-open" data-scope="subj" data-i="'+i+'"><img data-photo="'+esc(p.id)+'" loading="lazy" alt=""><figcaption>'+esc(p.caption)+'</figcaption></figure>';
+    return '<figure role="button" tabindex="0" data-act="photo-open" data-scope="subj" data-i="'+i+'"><img data-photo="'+esc(p.id)+'" loading="lazy" alt=""><figcaption>'+esc(p.caption)+'</figcaption></figure>';
   }).join('')+'</div></div>';
-  var passed=state.passed.has(s.id);
+  html+=extra;
+  var passed=coursePassed(state.passed,s.id,studyTerm);
   html+='<div class="card"><div class="ct"><span class="ci">'+ic('person',14)+'</span>Мои баллы и заметки</div>'+
   '<div class="field"><label>Баллы / рейтинг</label><input class="inp" data-field="points" data-id="'+esc(s.id)+'" value="'+esc(LS.get('points_'+id,''))+'" placeholder="Напр. 120/160"></div>'+
   '<div class="field" style="margin-top:9px"><label>Личная заметка</label><textarea class="inp" rows="3" data-field="notes" data-id="'+esc(s.id)+'" placeholder="Моя тема доклада, вариант ДЗ…">'+esc(LS.get('notes_'+id,''))+'</textarea></div></div>'+
+  '<p class="muted">Отметка за период · '+esc(termName(studyTerm))+'</p>'+
   '<button class="btn '+(passed?'ghost':'ok')+'" data-act="passed" data-id="'+esc(s.id)+'">'+ic(passed?'undo':'check',14)+(passed?'Вернуть предмет в список':'Отметить как сданное')+'</button>'+
   (canEdit()?'<button class="btn ghost" data-act="edit-open" data-kind="subject" data-id="'+esc(s.id)+'">'+ic('pencil',14)+'Редактировать карточку</button>':'');
-  openSheet(s.name,html);observePhotos();
+  openSheet(s.name,html);$('#sheetBody').dataset.subject=id;observePhotos();
+  for(const node of $$('#sheetBody .field label')){
+    const input=node.nextElementSibling;
+    if(input?.dataset.field){input.id='personal-'+input.dataset.field;node.htmlFor=input.id}
+  }
 }
 
 /* ═════ фото ═════ */
@@ -2036,41 +2112,36 @@ function zoomLightbox(k){lb.scale=clamp(lb.scale*k,.5,7);applyLightbox()}
 })();
 
 /* ═════ поиск ═════ */
-function highlight(t,q){var i=t.toLowerCase().indexOf(q);if(i<0)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
-function runSearch(){
-  var q=$('#globalSearch').value.toLowerCase().trim(),box=$('#searchResults');
-  if(q.length<2){box.innerHTML='<div class="empty"><div class="eic">'+ic('search',20)+'</div>Введи хотя бы два символа</div>';state.searchResults=[];return}
-  var out=[];
-  db.subjects.forEach(function(s){
-    var blob=(s.name+' '+teachersFor(s)+' '+(s.auto||'')+' '+(s.teacher||'')+' '+(s.lessons||'')+' '+(s.exam||'')+' '+(s.cheat||''));
-    var i=blob.toLowerCase().indexOf(q);
-    if(i>=0)out.push({k:'Предмет',t:s.name,s:blob.slice(Math.max(0,i-30),i+90),go:function(){closeSearch();go('subjects');openSubjectSheet(s.id)}});
+let searchLimit=40;
+function runSearch(more=false){
+  const q=$('#globalSearch').value.trim(),box=$('#searchResults');
+  if(!more){searchLimit=40;box.scrollTop=0}
+  if(q.length<2){box.innerHTML='<div class="empty">Введи хотя бы два символа</div>';state.searchResults=[];return}
+  const out=[],add=(k,t,fields,go)=>{
+    const hit=searchEntry(t,fields,q);
+    if(hit)out.push({k,...hit,go});
+  };
+  db.schedule.filter(pairVisible).sort(upcomingFirst).forEach(r=>{
+    const stamp=[fdate(r.date),r.time_start,r.room].filter(Boolean).join(' · ');
+    const hit=searchEntry(r.subject,[r.teacher,r.plan,r.note,r.questions,r.subgroup,r.date,r.date.split('-').reverse().join('.'),fdate(r.date),r.time_start,r.room],q);
+    if(hit)out.push({k:'Расписание',t:r.subject,s:stamp+(livePair(r)?'':' · Отменено')+(!stamp.includes(hit.s)&&hit.s&&!hit.s.includes(' · ')?' · '+hit.s:''),go:()=>openPairSheet(r.id)});
   });
-  db.homework.forEach(function(h){
-    var i=h.text.toLowerCase().indexOf(q);
-    if(i>=0||subjectName(h.subject).toLowerCase().indexOf(q)>=0)
-      out.push({k:'Задание',t:subjectName(h.subject),s:h.text.slice(Math.max(0,i-20),i+100),go:function(){closeSearch();go('tasks');openTaskSheet(h.id)}});
-  });
-  const pairs=[];
-  db.schedule.slice().sort(upcomingFirst).forEach(function(r){
-    var blob=(r.subject+' '+r.teacher+' '+r.room+' '+[r.note,r.plan,r.questions,r.subgroup].join(' ')),i=blob.toLowerCase().indexOf(q);
-    if(i>=0&&pairVisible(r))pairs.push({k:'Расписание · '+fdate(r.date),t:r.subject,s:[r.time_start,r.teacher,r.room].filter(Boolean).join(' · '),go:function(){
-      closeSearch();go('schedule');jumpDay(r.date);openPairSheet(r.id);
-    }});
-  });
-  db.materials.forEach(function(m){
-    var i=[m.caption,subjectName(m.subject),m.body].join(' ').toLowerCase().indexOf(q);
-    if(i>=0)out.push({k:'Материал',t:m.caption,s:[subjectName(m.subject),m.category].filter(Boolean).join(' · '),go:function(){closeSearch();state.matQ=m.caption;state.matSubject='';state.matCat='all';$('[data-field=material-search]').value=m.caption;$('#materialSubject').value='';go('materials');if(m.body)openMaterial(m.id)}});
-  });
-  out.splice(Math.min(3,out.length),0,...pairs.slice(0,4));out.push(...pairs.slice(4));
+  db.subjects.forEach(s=>add('Предметы',s.name,[teachersFor(s),s.teacher,s.auto,s.lessons,s.exam,s.cheat],()=>openSubjectSheet(s.id)));
+  db.homework.slice().sort((a,b)=>Number(dueInfo(a).past)-Number(dueInfo(b).past)||(a.deadline||'9999').localeCompare(b.deadline||'9999'))
+    .forEach(h=>add('Задания',subjectName(h.subject),[h.text,h.deadline],()=>openTaskSheet(h.id)));
+  db.materials.forEach(m=>add('Материалы',m.caption,[materialType(m),subjectName(m.subject),m.category,m.body,m.url],()=>openMaterial(m.id)));
   state.searchResults=out;
-  box.innerHTML=out.length?out.slice(0,40).map(function(r,i){
-    return '<button class="result" data-act="search-result" data-i="'+i+'"><div class="k">'+esc(r.k)+'</div><div class="t">'+highlight(r.t,q)+'</div><div class="s">'+highlight(r.s,q)+'</div></button>';
-  }).join(''):'<div class="empty"><div class="eic">'+ic('info',20)+'</div>Ничего не нашлось по запросу «'+esc(q)+'»</div>';
+  const hi=value=>highlightMatch(value,q,esc);
+  box.innerHTML=out.length?out.slice(0,searchLimit).map((r,i)=>
+    (out[i-1]?.k!==r.k?'<h3 class="section-caption">'+r.k+'</h3>':'')+
+    '<button class="result" data-act="search-result" data-i="'+i+'"><div class="t">'+hi(r.t)+'</div>'+
+    (r.s?'<div class="s">'+hi(r.s)+'</div>':'')+'</button>').join('')+
+    (searchLimit<out.length?'<button class="btn ghost" data-act="search-more">Показать ещё · '+(out.length-searchLimit)+'</button>':''):
+    '<div class="empty">Ничего не нашлось по запросу «'+esc(q)+'»</div>';
 }
 function openSearch(){
   showPanel($('#searchPane'));
-  $('#globalSearch').value='';runSearch();$('#globalSearch').focus();tgBack();
+  $('#globalSearch').value='';runSearch();$('#globalSearch').focus();tgBack();trackLayer();
 }
 function closeSearch(){hidePanel($('#searchPane'));tgBack()}
 
@@ -2118,9 +2189,10 @@ function togglePin(kind,id){
   LS.set(key,Array.from(set));refresh();hap('light');
 }
 function togglePassed(id){
-  if(state.passed.has(id))state.passed.delete(id);else state.passed.add(id);
-  LS.set('auto_done',Array.from(state.passed));
-  var on=state.passed.has(id);refresh();
+  const key=studyTerm+':'+id,on=!coursePassed(state.passed,id,studyTerm);
+  if(on)state.passed.add(key);
+  else {state.passed.delete(key);if(studyTerm==='2026-autumn')state.passed.delete(id)}
+  LS.set('auto_done',Array.from(state.passed));refresh();
   toast(on?'Предмет отмечен как сданный':'Отметка снята','ok');
   if($('#sheet').classList.contains('on'))openSubjectSheet(id);
 }
@@ -2142,6 +2214,14 @@ document.addEventListener('click',function(e){
       if(photo)openLightbox([photo],0);break;
     }
     case 'stage':setTaskStage(el.dataset.id,el.dataset.value,true);break;
+    case 'assessments':assessmentEditor();break;
+    case 'assessment-save':{
+      const ids=$$('#sheetBody [name=assessment]:checked').map(i=>i.value);
+      if(!ids.length){toast('Выбери предметы с аттестацией','err');break}
+      el.disabled=true;
+      mutate('assessment',{term:studyTerm,ids,version:el.dataset.version}).then(ok=>{if(ok){closeSheet();renderSession()}else el.disabled=false});
+      break;
+    }
     case 'debt-edit':editDebt(el.dataset.id);break;
     case 'debt-done':if(editCtx.kind==='debt')saveDebt(true);break;
     case 'feed-details':openSheet('Источник расписания',sourceInfo());break;
@@ -2153,7 +2233,7 @@ document.addEventListener('click',function(e){
     case 'nav':go(el.getAttribute('data-tab'),!!el.closest('.tabbar,.side,.topbar'));hap('light');break;
     case 'admin-open':openAdmin();break;
     case 'inbox':inbox();break;
-    case 'bot-settings':notifications.settings();break;
+    case 'bot-settings':if($('#news'))drill(()=>notifications.settings());else notifications.settings();break;
     case 'retry':synchronize(true);break;
     case 'review':compareChanges();break;
     case 'keep-local':case 'keep-remote':
@@ -2180,7 +2260,7 @@ document.addEventListener('click',function(e){
     case 'subject-links':state.matSubject=el.dataset.id;state.matCat='all';state.matQ='';
       $('[data-field="material-search"]').value='';go('materials');$('#materialSubject').value=state.matSubject;break;
 
-    case 'material-open':openMaterial(el.dataset.id);break;
+    case 'material-open':drill(()=>openMaterial(el.dataset.id));break;
     case 'jump-day':jumpDay(el.dataset.date);break;
     case 'log-prev':offsetLogDay(-1);break;
     case 'log-next':offsetLogDay(1);break;
@@ -2197,9 +2277,13 @@ document.addEventListener('click',function(e){
       document.body.classList.toggle('compact',state.density==='compact');renderChrome();
       toast(state.density==='compact'?'Компактный список':'Обычный список','ok');break;
     case 'search-open':openSearch();break;
-    case 'search-close':closeSearch();break;
-    case 'search-result':{var r=state.searchResults[+el.getAttribute('data-i')];if(r)r.go();break}
-    case 'sheet-close':closeSheet();break;
+    case 'search-close':panelBack();break;
+    case 'search-more':searchLimit+=40;runSearch(true);break;
+    case 'search-result':{
+      const result=state.searchResults[+el.dataset.i];if(!result)break;
+      layers.push({search:true,role:roleStamp(),top:$('#searchResults').scrollTop});closeSearch();result.go();break;
+    }
+    case 'sheet-close':panelBack();break;
     case 'close-all':closeTop();break;
     case 'week-prev':selectWeek(state.weekOffset-1);renderSchedule();paintIcons();hap('light');break;
     case 'week-next':selectWeek(state.weekOffset+1);renderSchedule();paintIcons();hap('light');break;
@@ -2211,17 +2295,17 @@ document.addEventListener('click',function(e){
     case 'pair-open':{
       const id=el.getAttribute('data-id');
       if(!pairById(id))toast('Пара больше недоступна.');
-      else openPairSheet(id);
+      else drill(()=>openPairSheet(id));
       break;
     }
     case 'task-open':{
       const id=el.getAttribute('data-id');
-      if(db.homework.some(h=>h.id===id))openTaskSheet(id);
+      if(db.homework.some(h=>h.id===id))drill(()=>openTaskSheet(id));
       else toast('Задание больше недоступно.');
       break;
     }
-    case 'subject-open':openSubjectSheet(el.getAttribute('data-id'));break;
-    case 'goto-subject':{var s2=el.getAttribute('data-id');go('subjects');openSubjectSheet(s2);break}
+    case 'subject-open':drill(()=>openSubjectSheet(el.dataset.id));break;
+    case 'goto-subject':drill(()=>openSubjectSheet(el.dataset.id));break;
     case 'task-check':{
       const h=db.homework.find(t=>t.id===el.dataset.id);if(!h)break;
       const stage=taskStage(h);
@@ -2367,6 +2451,7 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target,f=t.getAttribute?t.getAttribute('data-field'):null;if(!f)return;
+  if(f==='term'){studyTerm=t.value;renderSession();return}
   if(f==='english'){LS.set('english_group',t.value);applyPersonal();refresh();return}
   if(f==='calendar-file'){loadCalendar(t.files?.[0]);t.value='';return}
   if(f==='log-day'){setLogDay(t.value);return}
@@ -2406,7 +2491,7 @@ document.addEventListener('keydown',function(e){
       }
     }
   }
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pair,.subj,.task')){e.preventDefault();e.target.click()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pair,.subj,.task,figure[data-act],.gh')){e.preventDefault();e.target.click()}
   if($('#lightbox').classList.contains('on')){
     if(e.key==='ArrowRight'){lb.i=(lb.i+1)%lb.list.length;lb.scale=1;lb.x=lb.y=0;paintLightbox()}
     if(e.key==='ArrowLeft'){lb.i=(lb.i-1+lb.list.length)%lb.list.length;lb.scale=1;lb.x=lb.y=0;paintLightbox()}
@@ -2430,10 +2515,10 @@ function updateChrome(){
 }
 function closeTop(){
   if($('#lightbox').classList.contains('on'))return closeLightbox();
-  if($('#searchPane').classList.contains('on'))return closeSearch();
+  if($('#searchPane').classList.contains('on'))return panelBack();
   const m=$$('.modal.on').pop();
   if(m){if(m.id==='mConfirm')confirmCb=null;if(m.id==='mEdit')return dismissEditor();closeModal('#'+m.id);return}
-  if($('#sheet').classList.contains('on'))return closeSheet();
+  if($('#sheet').classList.contains('on'))return panelBack();
   if(state.tab!=='schedule')go('schedule');
 }
 function applyTheme(){
@@ -2541,7 +2626,7 @@ function init(){
   }
   $('.gate-visual').append(plane);
   document.body.classList.toggle('compact',state.density==='compact');
-  bindCalendar();bindMotion($('#sheet'),closeSheet);paintIcons();
+  bindCalendar();bindMotion($('#sheet'),panelBack);paintIcons();
   const enter=$('#enter'), alternate=$('#codeOnly'), input=$('#entryCode');
   const invitation=$('#inviteMode'),label=$('#entryLabel'),kind=$('#entryKind');
   function codeHint(){
