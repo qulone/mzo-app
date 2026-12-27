@@ -10,7 +10,7 @@
 
 <title>Полётный лист · МАИ</title>
 <link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./interface.css?v=2627.4">
+<link rel="stylesheet" href="./interface.css?v=2627.5">
 </head>
 <body class="locked">
 <section class="gate" id="gate" aria-labelledby="gateTitle">
@@ -40,6 +40,10 @@
       <details class="diagnostics"><summary>Диагностика</summary><p class="muted" id="connectionInfo"></p>
       <button class="btn ghost" id="copyConnection">Скопировать диагностику</button></details>
     </div>
+    <details class="entry-help"><summary>Как подключить свою группу?</summary>
+      <p>Если ты админ чата, добавь в него бота и отправь от своего имени /group@имя_бота и через пробел код группы МАИ. Подставь настоящий ник бота и свой код.</p>
+      <p>Владелец сервиса увидит имя, ник и код группы. После одобрения снова открой приложение в Telegram. Для новой группы ты получишь роль старосты. Существующую группу может подключить только её староста или админ.</p>
+    </details>
     <details class="entry-help"><summary>Как войти с компьютера?</summary>
       <p>В Telegram закрой окно и запусти приложение через меню бота. Если аккаунт привязан, код не нужен.</p>
       <p>Для браузера создай на телефоне новый код устройства. Он действует 5 минут и только один раз. Вход сохраняется на 30 дней, если браузер сохраняет данные сайта.</p>
@@ -302,6 +306,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./app.js?v=2627.4"></script>
+<script type="module" src="./app.js?v=2627.5"></script>
 </body>
 </html>

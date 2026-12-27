@@ -13,3 +13,7 @@ verify_jwt = false
 [functions.flight-notify]
 # A private scheduler issues one-use, short-lived tickets. No client-supplied messages.
 verify_jwt = false
+
+[functions.flight-chat]
+# Telegram secret header. Provisioning and role checks require a one-use server ticket.
+verify_jwt = false

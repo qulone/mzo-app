@@ -20,7 +20,7 @@ const get=async name=>{
   if(!response.ok)throw Error(name);
   return response.text();
 };
-const files=['index.html','app.css','interface.css','config.js','motion.js','daily.js','planner.js','launch.js','notifications.js','data.js','app.js'];
+const files=['index.html','app.css','interface.css','config.js','motion.js','daily.js','planner.js','launch.js','notifications.js','data.js','group-chat.js','app.js'];
 const src=Object.fromEntries(await Promise.all(files.map(async name=>[name,await get(name)])));
 function moduleURL(name){
   const body=src[name].replace(/from '\.\/([\w-]+\.js)(?:\?[^']*)?'/g,(_,file)=>"from '"+moduleURL(file)+"'");
@@ -54,8 +54,16 @@ function fixture(width,stop,theme){
   const changes=[{kind:'pair',id:'s0',at:now.toISOString(),before:{room:'Г-200',date:schedule[0].date,start:'09:00'},after:{...schedule[0],start:'09:00',status:'here'}},
     {kind:'task',id:'one',at:now.toISOString(),before:null,after:{...homework[0],subject:'Линейная алгебра'}}];
   let sub={reminder:0,enabled:false,version:0,classes:true,tasks:true,digest:false,night:true,ready:true,changes};
+  const chat={linked:true,ready:true,bot:'test_fixture_bot',binding:'test-binding',owner:true,automatic:false,opted:false,
+    requests:[{id:'one',label:'М3О-777БВ-26',name:'Александр Петров',username:'demo_leader',state:'pending',at:now.toISOString()}],
+    drafts:[{id:'one',kind:'homework',body:'По матану решить № 8 до завтра <img src=x>',date:now.toISOString(),revision:1}]};
   window.fetch=async(_,opt)=>{
     const {op,args}=JSON.parse(opt.body);
+    if(op==='chat_counts')return Response.json({count:chat.requests.length+chat.drafts.length});
+    if(op==='chat_list'||op==='chat_status')return Response.json(chat);
+    if(op==='chat_decide'){chat.requests=[];return Response.json({ok:true})}
+    if(op==='chat_review'){window.published=args;chat.drafts=[];return Response.json({ok:true})}
+    if(op==='chat_consent'){chat.opted=args.enabled;return Response.json({ok:true})}
     if(op==='system')return Response.json({ready:false,probe:{reason:'missing',at:now.toISOString()},waiting:0});
     if(op==='subscribe')sub={...sub,...args,version:sub.version+1};
     if(op==='notify_test'){
@@ -153,6 +161,12 @@ function fixture(width,stop,theme){
     for(const tab of ['journal','members','tasks','subjects','materials','system']){
       if(width<768&&['tasks','subjects','materials','system'].includes(tab))await click('[data-act="admin-more"]');
       await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);
+      if(tab==='members'){
+        await click('[data-act=chat-admin]');await check('chat');
+        await click('[data-chat=review]');await check('chatReview');
+        if(q('.chat-panel [name=subject]').value!=='matan'||q('.chat-panel [name=deadline]').value!=='2027-02-09'||q('.chat-panel img'))throw Error('Разбор предложения');
+        await click('[data-act=sheet-close]');
+      }
       if(tab==='materials'){
         await click('[data-act=edit-new][data-kind=material]');
         for(const [type,control] of [['link','fUrl'],['note','fBody'],['photo','fFiles']]){

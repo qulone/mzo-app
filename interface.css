@@ -912,3 +912,28 @@ button:active{transition-duration:var(--press)}
   #searchFilters{gap:4px;padding-inline:10px}
   #searchFilters button{gap:3px;padding:0 7px}
 }
+
+/* Group chat. Keep long, untrusted message text within the normal sheet. */
+.chat-entry,.chat-entry span,.chat-section,.chat-panel,.chat-item{display:flex;min-width:0;gap:12px}
+.chat-entry{width:100%;text-align:left;align-items:center;margin-bottom:12px;padding:15px 16px}
+.chat-entry span,.chat-section,.chat-panel,.chat-item{flex-direction:column}
+.chat-entry span{gap:4px;flex:1}
+.chat-panel,.chat-entry{font-size:15px;line-height:1.38;overflow-wrap:anywhere}
+.chat-panel p,.chat-panel h4,.chat-panel small,.chat-entry small{margin:0}
+.chat-panel p,.chat-entry small,.chat-panel small{font-size:13px;color:var(--tx3);line-height:1.5}
+.chat-panel h4{font-size:17px;font-weight:600;letter-spacing:-.03em}
+.chat-section+.chat-section{border-top:1px solid var(--line);padding-top:16px;margin-top:3px}
+.chat-item,.chat-panel code{background:var(--s2);border-radius:16px;padding:14px;gap:6px;text-align:left;width:100%}
+.chat-panel code{font-size:13px;white-space:pre-wrap;user-select:text}
+.chat-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chat-actions .btn{flex:1;min-width:100px;padding-inline:8px}
+.chat-panel .btn{white-space:normal;height:auto;padding-block:10px}
+.chat-panel .field{font-weight:550;font-size:13px;color:var(--tx2)}
+.chat-panel .inp{min-width:0;width:100%;max-width:100%;font-size:16px;font-weight:400}
+.chat-panel summary{cursor:pointer;font-weight:550;padding:12px 0}
+.chat-panel details .btn{margin-top:8px}
+.chat-panel details p+p{margin-top:8px}
+.chat-panel [data-chat=unlink]{color:var(--red)}
+.chat-panel[inert]{opacity:.66}
+[data-act=admin-open].has-review{position:relative}
+[data-act=admin-open].has-review:after{content:'';position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--red)}

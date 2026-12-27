@@ -103,7 +103,7 @@ async function request(path,body,via,timeout,paged=false){
   }finally{clearTimeout(timer);controller.abort()}
 }
 async function post(path,body) {
-  const recover=['snapshot','preferences','journal','system','archives'].includes(body.op);
+  const recover=['snapshot','preferences','journal','system','archives','chat_list','chat_status','chat_counts'].includes(body.op);
   const started=Date.now();
   const first=route;
   const attempts=recover?[first,...[0,1,2].filter(v=>v!==first)]:[first];

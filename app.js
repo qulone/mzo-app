@@ -1,9 +1,10 @@
-import {deadlineInfo,orderedIds,campusDay,termOf,termName,coursePassed,recordSource,searchEntry,highlightMatch,searchPage} from './planner.js?v=2627.4';
-import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab, panelMotion } from './motion.js?v=2627.4';
-import { createNotifications, notificationRoute, botHealthView } from './notifications.js?v=2627.4';
+import { createGroupChat } from './group-chat.js?v=2627.5';
+import {deadlineInfo,orderedIds,campusDay,termOf,termName,coursePassed,recordSource,searchEntry,highlightMatch,searchPage} from './planner.js?v=2627.5';
+import { bindMotion, calendarMotion, cascade, pageMotion, reduced, slideChoice, shiftFocus, ringBell, moveTab, panelMotion } from './motion.js?v=2627.5';
+import { createNotifications, notificationRoute, botHealthView } from './notifications.js?v=2627.5';
 import { launchContext, signalReady, telegramHost } from './launch.js';
-import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.4';
-import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,calendarPreview,changeNotes,parseGroupTable,tableHeader,overlaps} from './daily.js?v=2627.4';
+import { FlightStore, checkSite, preferDesktopRoute, legacyProfile, normalizeCode, read } from './data.js?v=2627.5';
+import {teacherStates,stages,livePair,lecture,byStart,myGroup,mainPair,stageOf,parseDebt,calendarPreview,changeNotes,parseGroupTable,tableHeader,overlaps} from './daily.js?v=2627.5';
 import { endpoint, refreshInterval } from './config.js';
 
 var NL=String.fromCharCode(10);
@@ -412,7 +413,7 @@ function connectionProblem(e){
   });
 }
 function diagnostic(e){
-  return 'PL 2627.4 · '+(desktop?'TG Desktop':launch.mini?'TG':'Web')+' · '+
+  return 'PL 2627.5 · '+(desktop?'TG Desktop':launch.mini?'TG':'Web')+' · '+
     (LS.session?'Группа':'Вход')+' · '+(e.diagnostic||'NET');
 }
 function synchronize(force=false){
@@ -449,6 +450,7 @@ function synchronize(force=false){
         syncBanner();if(me)updateChrome()
       }
       if(data.news!=null)updateNews(data.news);
+      groupChat.check();
       failures=nextRetry=0;
       resetConnection();
       followNotification();
@@ -624,6 +626,9 @@ async function restoreMark(id,revision){
   if(await mutate('restore_mark',{id,revision}))toast('Отметка восстановлена','ok');
 }
 function roleLabel(role){return ({student:'Студент',starosta:'Староста',admin:'Администратор'})[role]||''}
+const groupChat=createGroupChat({esc,ic,call:(op,args)=>LS.call(op,args),openSheet,confirm:askConfirm,
+  copy:copyText,toast,error:showError,canManage,user:()=>me,subjects:()=>db.subjects,stamp:schoolStamp,
+  sync:()=>synchronize(),telegram:()=>tg});
 function rosterPanel(){
   const html=members.map(m=>{
     const edit=m.id!==me.id && m.role!=='admin'&&(isAdmin()||m.role==='student');
@@ -637,7 +642,7 @@ function rosterPanel(){
         (dailyReady()&&isAdmin()&&m.role==='student'&&m.status==='active'?btn('editor',m.editor?'Снять права редактора':'Сделать редактором'):'')+
         (m.status!=='revoked'?btn('revoke','Отозвать доступ'):'')+'</div></details>':'')+'</div>';
   }).join('');
-  return '<div class="toolbar"><input class="inp" type="search" data-field="roster" value="'+esc(state.rosterQ||'')+'" aria-label="Поиск участника" placeholder="ФИО или @username">'+
+  return groupChat.entry()+'<div class="toolbar"><input class="inp" type="search" data-field="roster" value="'+esc(state.rosterQ||'')+'" aria-label="Поиск участника" placeholder="ФИО или @username">'+
     '<button class="btn sm" data-act="invite">Пригласить</button></div><div class="stack">'+html+'</div>';
 }
 function editMember(id){
@@ -702,10 +707,10 @@ async function archivePanel(){
   }catch(e){showError(e)}
 }
 function adminSystem(){
-  const verbs={editor:'права редактора',refresh:'запрос обновления',save:'сохранение',archive:'в архив',restore:'восстановление',rename:'изменение',revoke:'отзыв',
+  const verbs={approve:'заявка одобрена',reject:'заявка отклонена',dismiss:'предложение отклонено',publish:'опубликовано',link:'чат подключён',unlink:'чат отключён',auto:'автопоиск',manual:'по команде',editor:'права редактора',refresh:'запрос обновления',save:'сохранение',archive:'в архив',restore:'восстановление',rename:'изменение',revoke:'отзыв',
     reissue:'перевыпуск',invite:'приглашение',bind:'привязка',role:'смена роли',device:'другое устройство',recovery:'резервный код',
     mark:'отметка',unmark:'снятие',restore_mark:'возврат',telegram:'Telegram'};
-  const types={schedule:'Расписание',subjects:'Предметы',materials:'Материалы',homework:'Задания',attendance:'Посещаемость',
+  const types={chat:'Чат группы',schedule:'Расписание',subjects:'Предметы',materials:'Материалы',homework:'Задания',attendance:'Посещаемость',
     login:'Вход',logout:'Выход',logout_all:'Выход везде',member:'Участник',issue:'Код',telegram:'Telegram'};
   return (isAdmin()?'<div class="card" id="botHealth" role="status">Проверяем отправку…</div><button class="btn ghost" data-act="archive">Архив группы</button>':'')+'<div class="card"><div class="ct">Последние действия</div><p class="muted">До 100 событий · московское время</p>'+
     historyRows.map(x=>{
@@ -1296,6 +1301,7 @@ function renderProfile(){
     fold('notes','pencil','Баллы и заметки',list,filled+' / '+db.subjects.length)+
     fold('marks','verify','Отметки на лекциях','<div id="attHistory"></div>','—')+
     '<button class="settings-link" data-act="bot-settings">'+ic('bell',18)+'<b>Уведомления</b>'+ic('right',16)+'</button>'+
+    '<button class="settings-link" data-act="chat-personal">'+ic('plane',18)+'<b>Сообщения из чата</b>'+ic('right',16)+'</button>'+
     profileControls()+'<p class="muted profile-stamp">'+(LS.checkedAt?'Последняя сверка · '+esc(schoolStamp(new Date(LS.checkedAt).toISOString()))+' МСК':'')+'</p>'+
     (LS.prefix&&read(LS.prefix+'notices',[]).length?fold('trouble','info','История устройства',read(LS.prefix+'notices',[]).map(x=>'<p class="event">'+esc(x.at)+' · '+esc(x.msg)+'</p>').join('')):'')+'</div>';
   for(const node of $$('#profileBody details'))if(expanded.includes(node.dataset.section))node.open=true;
@@ -1729,7 +1735,7 @@ function closeSheet(){
   delete body.dataset.pair;
   hidePanel($('#sheet'));syncScrim();
   clearTimeout(clearSheet);
-  if(reduced()||$('.private-code',body))body.replaceChildren();
+  if(reduced()||$('.private-code,.chat-panel',body))body.replaceChildren();
   else clearSheet=setTimeout(()=>{if(!$('#sheet').classList.contains('on'))body.replaceChildren()},305);
 }
 function openModal(s){
@@ -2571,6 +2577,8 @@ document.addEventListener('click',function(e){
     case 'more-rows':state.adminLimit+=20;updateAdminRows();break;
     case 'admin-more':el.setAttribute('aria-expanded',String($('.admin-extra').classList.toggle('expanded')));break;
     case 'bulk-mode':state.bulk=!state.bulk;clearSelected();renderAdmin();break;
+    case 'chat-admin':groupChat.open(true);break;
+    case 'chat-personal':groupChat.open(false);break;
     case 'health':adminHealth(true);break;
     case 'copy-key':copyText('TELEGRAM_BOT_TOKEN').then(ok=>toast(ok?'Имя для поля Key скопировано':'Имя для Key — TELEGRAM_BOT_TOKEN',ok?'ok':''));break;
     case 'archive':archivePanel();break;
