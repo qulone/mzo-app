@@ -31,14 +31,14 @@ const template=src['index.html']
  .replace(/<link rel="stylesheet"[^>]*>/g,'')
  .replace('</head>',()=>'<style>'+src['app.css']+src['interface.css']+'</style></head>');
 const url=moduleURL('app.js');
-function fixture(width,stop){
+function fixture(width,stop,theme){
   const notify=msg=>parent.postMessage({width,msg},'*');
   window.onerror=m=>notify('Ошибка · '+m);
   window.onunhandledrejection=e=>notify('Ошибка · '+String(e.reason));
   const now=new Date('2027-02-08T10:12:00+03:00');
   Date.now=()=>+now;
   const session={id:'fixture',group_id:'group',token:'local-only'};
-  const store=new Map([['flight.v1.web.device',JSON.stringify(session)],['flight.ui.theme',JSON.stringify(width===320||width===768?'light':'dark')]]);
+  const store=new Map([['flight.v1.web.device',JSON.stringify(session)],['flight.ui.theme',JSON.stringify(theme||(width===320||width===768?'light':'dark'))]]);
   Object.defineProperty(window,'localStorage',{value:{
     getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k),key:i=>[...store.keys()][i],get length(){return store.size}
   }});
@@ -137,10 +137,12 @@ window.onmessage=({source,data})=>{
   if(!log||typeof data?.msg!=='string')return;
   if(!log.textContent.startsWith('Ошибка'))log.textContent=data.msg;
 };
-const sizes=[320,390,768,1280];
+const requested=(params.get('sizes')||'').split(',').map(Number).filter(x=>Number.isInteger(x)&&x>=320&&x<=1440).slice(0,4);
+const sizes=requested.length?[...new Set(requested)]:[320,390,768,1280];
+const theme=['light','dark'].includes(params.get('theme'))?params.get('theme'):'';
 for(const width of sizes.includes(only)?[only]:sizes){
   const column=document.createElement('section'), log=document.createElement('output'), frame=document.createElement('iframe');
-  frame.setAttribute('sandbox','allow-scripts allow-forms');frame.width=width;frame.height=width===320?720:844;
+  frame.setAttribute('sandbox','allow-scripts allow-forms');frame.width=width;frame.height=params.get('height')==='600'?600:width===320?720:844;
   log.textContent=width+' px · загрузка';
   if(!stop&&!only){
     // Off-screen frames may have their animation timelines suspended by the browser.
@@ -152,6 +154,6 @@ for(const width of sizes.includes(only)?[only]:sizes){
   column.append(log,frame);document.querySelector('main').append(column);
   byFrame.set(frame.contentWindow,log);
   const target=/^[a-z]{1,14}$/.test(stop||'')?stop:'';
-  frame.srcdoc=template.replace(/<script type="module" src="[^"]+"><\/script>/,()=>'<script>('+fixture.toString()+')('+width+',"'+target+'")<\/script><script type="module" src="'+url+'"><\/script>');
+  frame.srcdoc=template.replace(/<script type="module" src="[^"]+"><\/script>/,()=>'<script>('+fixture.toString()+')('+width+',"'+target+'","'+theme+'")<\/script><script type="module" src="'+url+'"><\/script>');
 }
 </script></body></html>

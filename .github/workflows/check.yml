@@ -1,0 +1,23 @@
+name: Flight checks
+on:
+  push:
+    branches: [main, flight-checks]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/*.mjs
+      - name: Check synthetic screens in Chrome
+        run: |
+          python3 -m pip install --user playwright==1.55.0
+          python3 test/screens.py
