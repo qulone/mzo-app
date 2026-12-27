@@ -136,8 +136,9 @@ function fixture(width,stop,theme){
     await click('#profileBtn');await check('profile');
     await click((width>=1080?'.side':'.topbar')+' [data-act="admin-open"]');await check('admin');
     await click('[data-act=edit-new][data-kind=pair]');await check('newPair');
-    if(q('#fDate').value!=='2027-02-08'||q('#fTeacher').getClientRects().length)throw Error('Форма пары');
-    await click('.edit-options summary');await check('pairDetails');await click('[data-act=edit-close]');
+    if(q('#fDate').value!==q('#weekGrid .on').dataset.date||!q('#fTeacher').closest('details:not([open])'))
+      throw Error('Форма пары '+q('#fDate').value+' '+q('#weekGrid .on').dataset.date);
+    await click('#editBody .edit-options summary');await check('pairDetails');await click('[data-act=edit-close]');
     for(const tab of ['journal','members','tasks','subjects','materials','system']){
       if(width<768&&['tasks','subjects','materials','system'].includes(tab))await click('[data-act="admin-more"]');
       await click('[data-act="admin-tab"][data-t="'+tab+'"]');await check(tab);

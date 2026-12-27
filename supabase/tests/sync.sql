@@ -32,6 +32,11 @@ begin
   b:=jsonb_build_object('id','class_'||gen_random_uuid(),'date',((now() at time zone 'Europe/Moscow')::date-1)::text,
     'w','both','time_start','09:00','time_end','10:30','type','ЛК','subject','Sample');
   part:=jsonb_build_object('table','schedule','rows',jsonb_build_array(b),'expected_study',c->>'study');
+  begin
+    perform public.flight('save',admin,jsonb_build_object('table','schedule','rows',
+      jsonb_build_array(b||jsonb_build_object('subject_id','missing_'||gen_random_uuid()))));
+    raise exception 'unknown subject accepted';
+  exception when others then if sqlerrm<>'INVALID_SUBJECT' then raise;end if;end;
   perform public.flight('save',admin,part);
   c:=public.flight('snapshot',student);
   if c#>>'{db,schedule,0,subject_id}' is distinct from s then raise exception 'missing link';end if;
