@@ -60,6 +60,7 @@ function fixture(width,stop,theme){
     if(op==='subscribe')sub={...sub,...args,version:sub.version+1};
     if(op==='notify_test'){
       window.testCount=(window.testCount||0)+1;
+      await new Promise(resolve=>setTimeout(resolve,150));
       sub={...sub,test:{state:'pending',at:now.toISOString()}};
     }
     if(op==='preferences'&&sub.test)sub={...sub,test:{...sub.test,state:'sent'}};

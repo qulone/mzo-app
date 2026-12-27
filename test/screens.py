@@ -34,6 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         tab.route("**/*", lambda route: route.fulfill(content_type="text/html", body=source)
                   if route.request.url.endswith("/sample.html") else route.abort())
         tab.goto(f"http://127.0.0.1:{server.server_port}/sample.html")
+        tab.bring_to_front()
         tab.wait_for_selector("#brief .destination")
         tab.wait_for_timeout(250)
         return tab
@@ -93,9 +94,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
     tab.wait_for_selector('#toasts > *', state='detached')
     capture(tab, "after/06-reminders")
     tab.click('#botOptions [name=test]')
-    tab.wait_for_selector('#botOptions [name=test]:disabled')
+    # A disabled submit control can still belong to the previous form. Wait
+    # until the server response has rendered before simulating a return to the tab.
+    tab.wait_for_selector('.bot-receipt:has-text("Сообщение в очереди")')
+    assert tab.is_disabled('#botOptions [name=test]')
+    assert tab.evaluate('document.visibilityState') == 'visible'
     tab.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-    tab.wait_for_selector('.bot-receipt:has-text("Telegram принял")')
+    tab.wait_for_selector('.bot-receipt:has-text("Telegram принял сообщение")')
+    assert tab.is_enabled('#botOptions [name=test]')
     assert tab.evaluate('window.testCount') == 1
     assert tab.is_checked('#botOptions [name=reminder][value="60"]')
     print("Opt-in reminder and single synthetic receipt", flush=True)
