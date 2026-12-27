@@ -456,6 +456,8 @@ async function mutate(op,args={},success){
   try{result=await LS.call(op,args)}
   catch(e){showError(e);if(['CONFLICT','ALREADY_MARKED'].includes(e.code))synchronize(true);return null}
   if(success)success(result);
+  // A read already in flight may have started before this mutation committed.
+  if(syncing)syncAgain=true;
   await synchronize();
   return result;
 }

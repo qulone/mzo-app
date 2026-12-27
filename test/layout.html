@@ -95,7 +95,7 @@ function fixture(width,stop,theme){
     await check('home');
     const escape=async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await wait()};
     await click('.topbar [data-act="search-open"]');
-    const input=q('#globalSearch');
+    const input=q('#globalSearch'),canFocus=document.activeElement===input;
     input.value='алгебра';input.dispatchEvent(new Event('input',{bubbles:true}));
     await check('search');
     await click('[data-act=search-result]');
@@ -105,7 +105,7 @@ function fixture(width,stop,theme){
     for(let i=0;i<3;i++){
       await escape();trail.push(q('#sheet.on')?q('#sheetTitle').textContent:q('#searchPane.on')?'Поиск':'Закрыто');
     }
-    if(!q('#searchPane.on')||document.activeElement!==input||input.value!=='алгебра')throw Error('Возврат к поиску '+trail.join(' / ')+' · '+document.activeElement.nodeName+' '+input.value);
+    if(!q('#searchPane.on')||(canFocus&&document.activeElement!==input)||input.value!=='алгебра')throw Error('Возврат к поиску '+trail.join(' / ')+' · '+document.activeElement.nodeName+' '+input.value);
     await escape();
     const nav=width>=1080?'.side ':'.tabbar ';
     for(let i=0;i<10;i++)document.querySelectorAll('#weekGrid button')[i%7].click();

@@ -29,6 +29,19 @@ begin
   perform public.flight('save',admin,jsonb_build_object('table','subjects','rows',jsonb_build_array(b)));
   c:=public.flight('snapshot',student,part);
   if c#>>'{db,subjects,0,id}' is distinct from s then raise exception 'parallel update lost';end if;
+  b:=jsonb_build_object('id','class_'||gen_random_uuid(),'date',((now() at time zone 'Europe/Moscow')::date-1)::text,
+    'w','both','time_start','09:00','time_end','10:30','type','ЛК','subject','Sample');
+  part:=jsonb_build_object('table','schedule','rows',jsonb_build_array(b),'expected_study',c->>'study');
+  perform public.flight('save',admin,part);
+  c:=public.flight('snapshot',student);
+  if c#>>'{db,schedule,0,subject_id}' is distinct from s then raise exception 'missing link';end if;
+  begin
+    perform public.flight('save',admin,part);raise exception 'stale preview accepted';
+  exception when others then if sqlerrm<>'CONFLICT' then raise;end if;end;
+  begin
+    perform public.flight('mark',admin,jsonb_build_object('pair',b->>'id','member',who));raise exception 'self-mark';
+  exception when others then if sqlerrm<>'DENIED' then raise;end if;end;
+  b:=jsonb_build_object('id',s,'name','Sample');
   perform public.flight('assessment',admin,jsonb_build_object('version',c->>'version','term','2026-autumn','ids',jsonb_build_array(s)));
   if public.flight('snapshot',student)#>>'{assessments,2026-autumn,0}' is distinct from s then raise exception 'assessment';end if;
   perform public.flight('archive',admin,jsonb_build_object('table','subjects','rows',jsonb_build_array(b||'{"revision":1}')));

@@ -21,3 +21,11 @@ jobs:
         run: |
           python3 -m pip install --user playwright==1.55.0
           python3 test/screens.py
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash test/database.sh
